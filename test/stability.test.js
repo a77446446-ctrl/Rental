@@ -331,11 +331,27 @@ test('Yandex verification and search indexing files are present', () => {
   const robots = fs.readFileSync(path.join(publicDir, 'robots.txt'), 'utf8');
   const sitemap = fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
   const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const cabin = fs.readFileSync(path.join(publicDir, 'cabin.html'), 'utf8');
   assert.match(verification, /Verification: 16b72d70203cd3ca/);
   assert.match(robots, /Disallow: \/admin\//);
+  assert.match(robots, /Disallow: \/account\//);
+  assert.match(robots, /Disallow: \/\*\?q=/);
+  assert.match(robots, /Sitemap:\s*https:\/\/eco-gorniy\.ru\/sitemap\.xml/);
   assert.match(fs.readFileSync(path.join(publicDir, '../src/server.js'), 'utf8'), /new URL\('\/sitemap\.xml', config\.baseUrl\)/);
   assert.match(sitemap, /<loc>https:\/\/eco-gorniy\.ru\/<\/loc>/);
   assert.match(index, /rel="canonical" href="\/"/);
+
+  const indexTitle = (index.match(/<title>(.*?)<\/title>/i) || [])[1] || '';
+  const cabinTitle = (cabin.match(/<title>(.*?)<\/title>/i) || [])[1] || '';
+  const indexDesc = (index.match(/<meta name="description" content="([^"]*)"/i) || [])[1] || '';
+  const cabinDesc = (cabin.match(/<meta name="description" content="([^"]*)"/i) || [])[1] || '';
+
+  assert.ok(indexTitle.length >= 45 && indexTitle.length <= 70, `index title length ${indexTitle.length}`);
+  assert.ok(cabinTitle.length >= 45 && cabinTitle.length <= 70, `cabin title length ${cabinTitle.length}`);
+  assert.notEqual(indexTitle, cabinTitle);
+  assert.ok(indexDesc.length >= 120 && indexDesc.length <= 160, `index desc length ${indexDesc.length}`);
+  assert.ok(cabinDesc.length >= 120 && cabinDesc.length <= 160, `cabin desc length ${cabinDesc.length}`);
+  assert.notEqual(indexDesc, cabinDesc);
 });
 
 test('every admin page uses the unified responsive stylesheet', () => {

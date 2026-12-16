@@ -6,6 +6,7 @@ Allow: /css/
 Allow: /js/
 Allow: /media/
 Allow: /icons/
+Allow: /seasonal-decor/
 Allow: /api/cabins
 Allow: /api/extra-services
 Allow: /api/prices
@@ -16,10 +17,16 @@ Allow: /api/icon.png
 Allow: /api/pwa-icon/
 Allow: /cabin.html
 Disallow: /admin/
+Disallow: /account/
+Disallow: /cart/
+Disallow: /checkout/
 Disallow: /api/admin/
 Disallow: /api/chat/
 Disallow: /api/bookings
 Disallow: /success.html
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?sort=
 Disallow: /*?*preview=*
 Disallow: /*?*theme=*
 Clean-param: cabin /
@@ -31,6 +38,7 @@ Allow: /css/
 Allow: /js/
 Allow: /media/
 Allow: /icons/
+Allow: /seasonal-decor/
 Allow: /api/cabins
 Allow: /api/extra-services
 Allow: /api/prices
@@ -41,10 +49,16 @@ Allow: /api/icon.png
 Allow: /api/pwa-icon/
 Allow: /cabin.html
 Disallow: /admin/
+Disallow: /account/
+Disallow: /cart/
+Disallow: /checkout/
 Disallow: /api/admin/
 Disallow: /api/chat/
 Disallow: /api/bookings
 Disallow: /success.html
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?sort=
 Disallow: /*?*preview=*
 
 User-agent: *
@@ -53,16 +67,27 @@ Allow: /css/
 Allow: /js/
 Allow: /media/
 Allow: /icons/
+Allow: /seasonal-decor/
 Allow: /api/cabins
 Allow: /api/extra-services
 Allow: /api/prices
+Allow: /api/amenities
+Allow: /api/settings
 Allow: /api/files/
 Allow: /api/icon.png
 Allow: /api/pwa-icon/
 Allow: /cabin.html
 Disallow: /admin/
+Disallow: /account/
+Disallow: /cart/
+Disallow: /checkout/
 Disallow: /api/admin/
 Disallow: /api/chat/
 Disallow: /api/bookings
 Disallow: /success.html
+Disallow: /*?q=
+Disallow: /*?search=
+Disallow: /*?sort=
 Disallow: /*?*preview=*
+
+Sitemap: https://eco-gorniy.ru/sitemap.xml

@@ -117,16 +117,74 @@ app.get('/yandex_:code.html', (req, res) => {
   res.type('text/html').send(`<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>Verification: ${code}</body></html>`);
 });
 
+const DEFAULT_YANDEX_METRIKA_ID = '114026887';
+const DEFAULT_PUBLIC_ORIGIN = 'https://eco-gorniy.ru';
+
+function isLocalOrigin(origin) {
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(String(origin || '').trim());
+}
+
+function getPublicOrigin(req) {
+  try {
+    const configured = new URL('/sitemap.xml', config.baseUrl).origin;
+    if (configured && !isLocalOrigin(configured)) return configured;
+  } catch (_e) {}
+
+  const rawHost = req && typeof req.get === 'function' ? String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim() : '';
+  if (rawHost && !/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(rawHost)) {
+    const proto = String((req.get && req.get('x-forwarded-proto')) || req.protocol || 'https').split(',')[0].trim().toLowerCase();
+    const safeProto = proto === 'http' || proto === 'https' ? proto : 'https';
+    return `${safeProto}://${rawHost}`;
+  }
+
+  return DEFAULT_PUBLIC_ORIGIN;
+}
+
+function clampSeoDescription(rawText, fallback) {
+  const clean = String(rawText || '').replace(/\s+/g, ' ').trim();
+  const text = clean.length >= 120 ? clean : String(fallback || clean).replace(/\s+/g, ' ').trim();
+  if (text.length <= 160) return text;
+  const sliced = text.slice(0, 157);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return (lastSpace > 110 ? sliced.slice(0, lastSpace) : sliced).replace(/[,:;.\-\s]+$/, '') + '…';
+}
+
+function buildSeoTitle(fileName, brandName, cabinName) {
+  const safeBrand = String(brandName || 'ЭКО Горный').trim();
+  if (fileName === 'success.html') {
+    return `Заявка успешно отправлена | ${safeBrand}`;
+  }
+  if (fileName === 'cabin.html') {
+    if (cabinName) {
+      const candidate = `${cabinName} — домик у озера | ${safeBrand}`;
+      if (candidate.length >= 45 && candidate.length <= 70) return candidate;
+      const expanded = `${cabinName} в лесу у озера в Подмосковье | ${safeBrand}`;
+      if (expanded.length <= 70) return expanded;
+      return `${cabinName} | ${safeBrand}`.slice(0, 70);
+    }
+    const baseCabin = `Домик у озера в Подмосковье | База отдыха «${safeBrand}»`;
+    return baseCabin.length <= 70 ? baseCabin : `Домик у озера в Подмосковье | ${safeBrand}`.slice(0, 70);
+  }
+  const homeTitle = `${safeBrand} — аренда домиков у озера в Подмосковье`;
+  if (homeTitle.length >= 45 && homeTitle.length <= 70) return homeTitle;
+  return homeTitle.length > 70 ? `${safeBrand} — аренда домиков у озера`.slice(0, 70) : `${homeTitle}, отдых на природе`.slice(0, 70);
+}
+
 /* Динамическая карта сайта sitemap.xml для поисковых систем (Яндекс, Google) */
-app.get('/robots.txt', async (_req, res) => {
+app.get('/robots.txt', async (req, res) => {
   const rules = await fs.promises.readFile(path.join(__dirname, '..', 'public', 'robots.txt'), 'utf8');
-  res.type('text/plain').send(rules.trimEnd() + '\nSitemap: ' + new URL('/sitemap.xml', config.baseUrl).href + '\n');
+  const sitemapUrl = new URL('/sitemap.xml', getPublicOrigin(req)).href;
+  const normalized = /^Sitemap:/im.test(rules)
+    ? rules.replace(/^Sitemap:.*$/im, `Sitemap: ${sitemapUrl}`)
+    : `${rules.trimEnd()}\n\nSitemap: ${sitemapUrl}`;
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.type('text/plain').send(normalized.trimEnd() + '\n');
 });
 
-app.get('/sitemap.xml', async (_req, res) => {
+app.get('/sitemap.xml', async (req, res) => {
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  const domain = new URL(config.baseUrl).origin;
+  const domain = getPublicOrigin(req);
   const today = new Date().toISOString().slice(0, 10);
 
   let cabinUrls = '';
@@ -138,7 +196,7 @@ app.get('/sitemap.xml', async (_req, res) => {
     cabinUrls = cabins.map((c) => {
       const slugOrId = c.slug || c.id;
       const mod = c.updated ? c.updated.slice(0, 10) : today;
-      return `  <url>\n    <loc>${domain}/cabin.html?id=${slugOrId}</loc>\n    <lastmod>${mod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`;
+      return `  <url>\n    <loc>${domain}/cabin.html?id=${encodeURIComponent(slugOrId)}</loc>\n    <lastmod>${mod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`;
     }).join('\n');
   } catch (_e) {
     // fallback
@@ -153,7 +211,7 @@ app.get('/api/seo-config.js', async (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, must-revalidate');
 
-  let metrikaId = config.yandexMetrikaId || '';
+  let metrikaId = config.yandexMetrikaId || DEFAULT_YANDEX_METRIKA_ID;
   let verification = config.yandexVerification || '';
 
   try {
@@ -189,12 +247,12 @@ const serveHtmlWithSeo = (fileName) => {
       const { escapeHtml } = require('./utils/html');
       const { DEFAULT_BRAND_NAME, getSiteBrand } = require('./services/siteBrand.service');
       const brand = await getSiteBrand();
-      const domain = new URL(config.baseUrl).origin;
-      let title = fileName === 'success.html' ? `Заявка успешно отправлена | ${brand.name}` : brand.name;
-      let description = fileName === 'index.html' ? brand.description : '';
+      const domain = getPublicOrigin(req);
+      let cabinName = '';
+      let description = '';
       let pagePath = fileName === 'index.html' ? '/' : '/' + fileName;
 
-      let metrikaId = config.yandexMetrikaId || '';
+      let metrikaId = config.yandexMetrikaId || DEFAULT_YANDEX_METRIKA_ID;
       let verification = config.yandexVerification || '';
       try {
         const dataStore = require('./services/dataStore.service');
@@ -219,11 +277,20 @@ const serveHtmlWithSeo = (fileName) => {
             cabin = await pbAdmin.collection('cabins').getFirstListItem(`slug="${cabinIdOrSlug}"`);
           }
           if (cabin && cabin.name) {
-            title = `${cabin.name} | ${brand.name}`;
+            cabinName = String(cabin.name).trim();
             description = String(cabin.description || '').trim();
             pagePath += '?id=' + encodeURIComponent(cabin.slug || cabin.id);
           }
         } catch (_cabErr) {}
+      }
+
+      const defaultHomeDesc = 'Аренда уютных домиков в лесу у озера в Подмосковье (д. Пашуково). Баня, мангал, панорамные виды, онлайн-календарь и прямое бронирование.';
+      const defaultCabinDesc = 'Уютный домик у озера на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории, удобства, актуальные цены и онлайн-бронирование.';
+      const title = buildSeoTitle(fileName, brand.name, cabinName);
+      if (fileName === 'index.html') {
+        description = clampSeoDescription(brand.description, defaultHomeDesc);
+      } else if (fileName === 'cabin.html') {
+        description = clampSeoDescription(description, defaultCabinDesc);
       }
 
       html = html.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`);
@@ -233,7 +300,7 @@ const serveHtmlWithSeo = (fileName) => {
         (_, prefix) => prefix + escapeHtml(brand.name) + '"');
       if (description) {
         html = html.replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*"/gi,
-          (_, prefix) => prefix + escapeHtml(description.slice(0, 180)) + '"');
+          (_, prefix) => prefix + escapeHtml(description) + '"');
       }
       html = html.replace(/(<link rel="canonical" href="|<meta property="og:url" content=")[^"]*"/gi,
         (_, prefix) => prefix + escapeHtml(domain + pagePath) + '"');
