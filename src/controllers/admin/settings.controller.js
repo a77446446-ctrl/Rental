@@ -48,6 +48,19 @@ exports.updateSettings = async (req, res) => {
     if (Object.prototype.hasOwnProperty.call(req.body || {}, 'siteSubthemeParticles')) {
       next.siteSubthemeParticles = req.body.siteSubthemeParticles !== false && req.body.siteSubthemeParticles !== 'false';
     }
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, 'yandexMetrikaId')) {
+      next.yandexMetrikaId = String(req.body.yandexMetrikaId || '').replace(/\D/g, '').slice(0, 20);
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, 'yandexVerification')) {
+      const rawVer = String(req.body.yandexVerification || '').trim();
+      const contentMatch = rawVer.match(/content=["']([^"']+)["']/i);
+      const cleanedVer = (contentMatch ? contentMatch[1] : rawVer)
+        .replace(/^yandex_/i, '')
+        .replace(/\.html$/i, '')
+        .trim()
+        .slice(0, 128);
+      next.yandexVerification = cleanedVer;
+    }
     await write(STORES.settings, next);
     res.json({ success: true, data: next });
   } catch (err) {

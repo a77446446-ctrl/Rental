@@ -352,6 +352,20 @@ test('Yandex verification and search indexing files are present', () => {
   assert.ok(indexDesc.length >= 120 && indexDesc.length <= 160, `index desc length ${indexDesc.length}`);
   assert.ok(cabinDesc.length >= 120 && cabinDesc.length <= 160, `cabin desc length ${cabinDesc.length}`);
   assert.notEqual(indexDesc, cabinDesc);
+  assert.equal((index.match(/<h1\b/gi) || []).length, 1);
+  assert.equal((cabin.match(/<h1\b/gi) || []).length, 1);
+  assert.match(index, /id="app-loading-logo"[^>]*alt="[^"]+"/);
+  assert.match(index, /ym\(114026887,\s*"init"/);
+
+  const adminSettingsHtml = fs.readFileSync(path.join(publicDir, 'admin/settings.html'), 'utf8');
+  const adminSettingsJs = fs.readFileSync(path.join(publicDir, 'js/admin-settings.js'), 'utf8');
+  const settingsController = fs.readFileSync(path.join(publicDir, '../src/controllers/admin/settings.controller.js'), 'utf8');
+  assert.match(adminSettingsHtml, /id="yandexMetrikaIdInput"/);
+  assert.match(adminSettingsHtml, /id="yandexVerificationInput"/);
+  assert.match(adminSettingsHtml, /id="saveSeoSettingsBtn"/);
+  assert.match(adminSettingsJs, /loadSeoSettings/);
+  assert.match(settingsController, /yandexMetrikaId/);
+  assert.match(settingsController, /yandexVerification/);
 });
 
 test('every admin page uses the unified responsive stylesheet', () => {

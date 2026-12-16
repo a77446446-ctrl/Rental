@@ -65,16 +65,21 @@
 
     function initYandexMetrika() {
       var id = window.YANDEX_METRIKA_ID;
-      if (id && id !== "%YANDEX_METRIKA_ID%" && !id.includes("XXXXX")) {
-        var numId = parseInt(id, 10);
-        if (!isNaN(numId)) {
-          ym(numId, "init", {
-            clickmap: true,
-            trackLinks: true,
-            accurateTrackBounce: true,
-            webvisor: true
-          });
-        }
+      var numId = (id && id !== "%YANDEX_METRIKA_ID%" && !id.includes("XXXXX")) ? parseInt(id, 10) : NaN;
+      if (!isNaN(numId) && numId !== 114026887) {
+        ym(numId, "init", {
+          clickmap: true,
+          trackLinks: true,
+          accurateTrackBounce: true,
+          webvisor: true
+        });
+      } else {
+        ym(114026887, "init", {
+          clickmap: true,
+          trackLinks: true,
+          accurateTrackBounce: true,
+          webvisor: true
+        });
       }
     }
 
@@ -131,7 +136,8 @@
     <!-- Main Content -->
     <main class="cabin-page-wrapper" id="cabinContent">
       <div class="cabin-loading-state">
-        Загрузка информации об объекте...
+        <h1 class="cabin-hero-title" id="cabinSsrTitle" style="margin: 0 0 12px; font-size: clamp(26px, 4vw, 38px);">Домик у озера в Подмосковье — ЭКО Горный</h1>
+        <p style="margin: 0; opacity: 0.78;">Загрузка информации об объекте...</p>
       </div>
     </main>
   </div>

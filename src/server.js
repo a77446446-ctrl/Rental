@@ -285,12 +285,20 @@ const serveHtmlWithSeo = (fileName) => {
       }
 
       const defaultHomeDesc = 'Аренда уютных домиков в лесу у озера в Подмосковье (д. Пашуково). Баня, мангал, панорамные виды, онлайн-календарь и прямое бронирование.';
-      const defaultCabinDesc = 'Уютный домик у озера на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории, удобства, актуальные цены и онлайн-бронирование.';
+      const defaultCabinDesc = cabinName
+        ? `${cabinName} на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории у озера, удобства, актуальные цены и онлайн-бронирование.`
+        : 'Уютный домик у озера на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории, удобства, актуальные цены и онлайн-бронирование.';
       const title = buildSeoTitle(fileName, brand.name, cabinName);
       if (fileName === 'index.html') {
         description = clampSeoDescription(brand.description, defaultHomeDesc);
       } else if (fileName === 'cabin.html') {
         description = clampSeoDescription(description, defaultCabinDesc);
+        if (cabinName) {
+          html = html.replace(
+            /(<h1\b[^>]*id="cabinSsrTitle"[^>]*>)[\s\S]*?(<\/h1>)/i,
+            (_, openTag, closeTag) => `${openTag}${escapeHtml(cabinName)}${closeTag}`
+          );
+        }
       }
 
       html = html.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(title)}</title>`);
@@ -320,7 +328,8 @@ const serveHtmlWithSeo = (fileName) => {
 
 app.use(async (req, res, next) => {
   if (req.method === 'GET' && !req.path.startsWith('/admin') && !req.path.startsWith('/api') && !req.path.startsWith('/media')) {
-    if (req.path === '/' || req.path === '/index.html' || (req.headers.accept && req.headers.accept.includes('text/html'))) {
+    const isSeoHtmlPath = ['/', '/index.html', '/cabin.html', '/success.html'].includes(req.path);
+    if (isSeoHtmlPath || (req.headers.accept && req.headers.accept.includes('text/html'))) {
       try {
         const dataStore = require('./services/dataStore.service');
         const settings = await dataStore.get('settings', 'settings.json', {});
@@ -332,7 +341,7 @@ app.use(async (req, res, next) => {
         // ignore
       }
 
-      if (['/', '/index.html', '/cabin.html', '/success.html'].includes(req.path)) {
+      if (isSeoHtmlPath) {
         const fileName = (req.path === '/' || req.path === '/index.html') ? 'index.html' : req.path.slice(1);
         return serveHtmlWithSeo(fileName)(req, res);
       }

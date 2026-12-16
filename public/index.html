@@ -61,16 +61,21 @@
 
     function initYandexMetrika() {
       var id = window.YANDEX_METRIKA_ID;
-      if (id && id !== "%YANDEX_METRIKA_ID%" && !id.includes("XXXXX")) {
-        var numId = parseInt(id, 10);
-        if (!isNaN(numId)) {
-          ym(numId, "init", {
-            clickmap: true,
-            trackLinks: true,
-            accurateTrackBounce: true,
-            webvisor: true
-          });
-        }
+      var numId = (id && id !== "%YANDEX_METRIKA_ID%" && !id.includes("XXXXX")) ? parseInt(id, 10) : NaN;
+      if (!isNaN(numId) && numId !== 114026887) {
+        ym(numId, "init", {
+          clickmap: true,
+          trackLinks: true,
+          accurateTrackBounce: true,
+          webvisor: true
+        });
+      } else {
+        ym(114026887, "init", {
+          clickmap: true,
+          trackLinks: true,
+          accurateTrackBounce: true,
+          webvisor: true
+        });
       }
     }
 
@@ -101,7 +106,7 @@
 
   <div class="app-loading" id="app-loading" role="status" aria-live="polite">
     <div class="app-loading-logo-wrap" aria-hidden="true">
-      <img class="app-loading-logo" id="app-loading-logo" src="/api/pwa-icon/512.png" alt="">
+      <img class="app-loading-logo" id="app-loading-logo" src="/api/pwa-icon/512.png" alt="Логотип базы отдыха ЭКО Горный">
     </div>
     <strong id="app-loading-title">Название проекта</strong>
     <span class="app-loading-welcome" id="app-loading-welcome">Добро пожаловать</span>
