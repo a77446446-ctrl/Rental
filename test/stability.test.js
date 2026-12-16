@@ -357,13 +357,15 @@ test('Yandex verification and search indexing files are present', () => {
   assert.match(index, /id="app-loading-logo"[^>]*alt="[^"]+"/);
   assert.match(index, /ym\(114026887,\s*"init"/);
 
+  const adminSeoHtml = fs.readFileSync(path.join(publicDir, 'admin/seo.html'), 'utf8');
+  const adminAnalyticsHtml = fs.readFileSync(path.join(publicDir, 'admin/analytics.html'), 'utf8');
   const adminSettingsHtml = fs.readFileSync(path.join(publicDir, 'admin/settings.html'), 'utf8');
-  const adminSettingsJs = fs.readFileSync(path.join(publicDir, 'js/admin-settings.js'), 'utf8');
   const settingsController = fs.readFileSync(path.join(publicDir, '../src/controllers/admin/settings.controller.js'), 'utf8');
-  assert.match(adminSettingsHtml, /id="yandexMetrikaIdInput"/);
-  assert.match(adminSettingsHtml, /id="yandexVerificationInput"/);
-  assert.match(adminSettingsHtml, /id="saveSeoSettingsBtn"/);
-  assert.match(adminSettingsJs, /loadSeoSettings/);
+  assert.match(adminSeoHtml, /id="yandexMetrikaIdInput"/);
+  assert.match(adminSeoHtml, /id="yandexVerificationInput"/);
+  assert.match(adminSeoHtml, /id="saveSeoSettingsBtn"/);
+  assert.match(adminAnalyticsHtml, /href="\/admin\/seo\.html"/);
+  assert.doesNotMatch(adminSettingsHtml, /id="seoSettingsSection"/);
   assert.match(settingsController, /yandexMetrikaId/);
   assert.match(settingsController, /yandexVerification/);
 });

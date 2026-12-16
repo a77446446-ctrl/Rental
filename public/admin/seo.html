@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>SEO / Продвижение | Панель управления</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#120f0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Платформа для аренды">
+  <link rel="manifest" href="/api/manifest.json">
+  <link rel="icon" href="/api/icon.png">
+  <link rel="apple-touch-icon" href="/api/icon.png">
+  <link rel="stylesheet" href="/css/main.css?v=20261113-themes5">
+  <style>
+    body { padding: 0; min-height: 100vh; display: flex; flex-direction: column; }
+
+    .admin-header {
+      position: sticky; top: 0; z-index: 100;
+      padding: 16px 32px; border-bottom: 1px solid var(--line);
+      background: rgba(var(--bg-rgb), 0.85); backdrop-filter: blur(24px);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .admin-brand { display: flex; align-items: center; gap: 16px; }
+    .admin-brand h1 { font-size: 24px; text-transform: none; margin: 0; letter-spacing: 0; }
+
+    .admin-layout {
+      flex: 1; display: grid; grid-template-columns: 240px 1fr;
+      max-width: 1440px; margin: 0 auto; width: 100%;
+    }
+
+    .admin-sidebar {
+      border-right: 1px solid var(--line); padding: 32px 16px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .admin-menu-item {
+      padding: 12px 16px; border-radius: 8px;
+      color: var(--muted); font-weight: 600; font-size: 14px;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
+      text-decoration: none; display: block;
+    }
+    .admin-menu-item:hover { background: rgba(var(--cream-rgb), 0.05); color: var(--cream); }
+    .admin-menu-item.active { background: rgba(var(--moss-rgb), 0.3); color: var(--gold); }
+
+    .admin-content { padding: 32px; position: relative; }
+    .admin-content-header { margin-bottom: 32px; }
+    .admin-content-header h2 { font-size: 42px; margin: 0; text-transform: none; letter-spacing: 0; }
+
+    .seo-card {
+      background: rgba(var(--cream-rgb), 0.03);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+      max-width: 780px;
+      display: grid;
+      gap: 20px;
+    }
+    .seo-card h3 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--cream);
+      text-transform: none;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-group label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .form-group input {
+      background: rgba(var(--cream-rgb), 0.05);
+      border: 1px solid var(--line);
+      color: var(--cream);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .seo-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+  </style>
+  <link rel="stylesheet" href="/css/admin.css?v=20261113-themes5">
+  <link rel="stylesheet" href="/css/admin-responsive.css?v=20261113-themes5">
+  <link rel="stylesheet" href="/css/premium-theme.css?v=20261113-themes5">
+  <link rel="stylesheet" href="/css/light-theme-v2.css?v=20261113-themes5">
+</head>
+<body>
+  <script>try{var _t=localStorage.getItem('siteTheme');if(_t)document.body.classList.add(_t);}catch(e){}</script>
+  <div class="noise"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header class="admin-header">
+    <div class="admin-brand">
+      <div class="brand-mark">E</div>
+      <h1>Панель управления</h1>
+    </div>
+    <div style="display: flex; gap: 16px; align-items: center;">
+      <a href="/" class="btn btn-ghost" style="min-height: 36px; padding: 0 16px;" target="_blank">На сайт</a>
+      <button id="logoutBtn" class="btn btn-ghost" style="min-height: 36px; padding: 0 16px; border-color: var(--moss);">Выйти</button>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="adminMenu">
+      <a href="/admin/bookings.html" class="admin-menu-item">Бронирования</a>
+      <a href="/admin/chats.html" class="admin-menu-item">Чаты</a>
+      <a href="/admin/cabins.html" class="admin-menu-item">Управление объектами</a>
+      <a href="/admin/prices.html" class="admin-menu-item">Цены</a>
+      <a href="/admin/crm.html" class="admin-menu-item">CRM (Клиенты)</a>
+      <a href="/admin/analytics.html" class="admin-menu-item">Аналитика</a>
+      <a href="/admin/seo.html" class="admin-menu-item active">SEO / Продвижение</a>
+      <a href="/admin/mainpage.html" class="admin-menu-item">Главный экран</a>
+      <a href="/admin/chatwidget.html" class="admin-menu-item">Виджет чата / Темы</a>
+      <a href="/admin/settings.html" class="admin-menu-item">Услуги / наполнение</a>
+    </aside>
+
+    <main class="admin-content">
+      <div class="admin-content-header">
+        <h2>SEO и продвижение (Яндекс)</h2>
+        <span style="color: var(--muted); display: block; margin-top: 8px;">Управление счётчиком Яндекс Метрики, подтверждением прав в Яндекс Вебмастере и проверкой индексации</span>
+      </div>
+
+      <div class="seo-card" id="seoSettingsSection">
+        <h3>Интеграция с Яндексом</h3>
+        <div class="responsive-grid-2">
+          <div class="form-group">
+            <label for="yandexMetrikaIdInput">Номер счётчика Яндекс Метрики</label>
+            <input type="text" id="yandexMetrikaIdInput" inputmode="numeric" placeholder="114026887" maxlength="20">
+            <span class="hint">Только цифры идентификатора счётчика. Если оставить пустым, используется номер по умолчанию 114026887.</span>
+          </div>
+          <div class="form-group">
+            <label for="yandexVerificationInput">Код подтверждения Яндекс Вебмастера</label>
+            <input type="text" id="yandexVerificationInput" placeholder="16b72d70203cd3ca" maxlength="128">
+            <span class="hint">Можно вставить код или весь метатег — система автоматически извлечёт значение и подтвердит файл.</span>
+          </div>
+        </div>
+
+        <div class="seo-actions-row">
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <a href="/sitemap.xml" target="_blank" rel="noopener" class="btn btn-ghost" style="min-height: 36px; padding: 0 14px; font-size: 13px;">Открыть sitemap.xml</a>
+            <a href="/robots.txt" target="_blank" rel="noopener" class="btn btn-ghost" style="min-height: 36px; padding: 0 14px; font-size: 13px;">Открыть robots.txt</a>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveSeoSettingsBtn" style="min-height: 42px; padding: 0 24px; font-size: 14px;">Сохранить настройки SEO</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js?v=20261113-themes5"></script>
+  <script>
+  (function() {
+    'use strict';
+
+    var metrikaInput = document.getElementById('yandexMetrikaIdInput');
+    var verificationInput = document.getElementById('yandexVerificationInput');
+    var saveBtn = document.getElementById('saveSeoSettingsBtn');
+
+    async function loadSeoSettings() {
+      try {
+        var res = await EcoApi.get('/api/admin/settings');
+        if (res && res.success && res.data) {
+          metrikaInput.value = res.data.yandexMetrikaId || '';
+          verificationInput.value = res.data.yandexVerification || '';
+        }
+      } catch (err) {
+        console.error('Ошибка загрузки SEO-настроек:', err);
+      }
+    }
+
+    saveBtn.addEventListener('click', async function() {
+      var originalText = saveBtn.textContent;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Сохранение...';
+      try {
+        var res = await EcoApi.post('/api/admin/settings', {
+          yandexMetrikaId: metrikaInput.value.trim(),
+          yandexVerification: verificationInput.value.trim()
+        });
+        if (res && res.success && res.data) {
+          metrikaInput.value = res.data.yandexMetrikaId || '';
+          verificationInput.value = res.data.yandexVerification || '';
+        }
+        window.showToast('Настройки SEO и Яндекса сохранены', 'success');
+      } catch (err) {
+        console.error(err);
+        window.showToast('Ошибка сохранения настроек SEO', 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = originalText;
+      }
+    });
+
+    var logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async function() {
+        if (!confirm('Выйти из панели управления?')) return;
+        try {
+          await EcoApi.post('/api/admin/logout');
+          window.location.href = '/admin/login';
+        } catch (err) {
+          console.error('Logout error:', err);
+        }
+      });
+    }
+
+    loadSeoSettings();
+  })();
+  </script>
+  <script src="/js/pwa.js?v=20261113-themes5"></script>
+  <script src="/js/admin-mobile.js?v=20261113-themes5"></script>
+</body>
+</html>

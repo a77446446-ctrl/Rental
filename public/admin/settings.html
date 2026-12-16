@@ -142,6 +142,7 @@
       <a href="/admin/prices.html" class="admin-menu-item">Цены</a>
       <a href="/admin/crm.html" class="admin-menu-item">CRM (Клиенты)</a>
       <a href="/admin/analytics.html" class="admin-menu-item">Аналитика</a>
+      <a href="/admin/seo.html" class="admin-menu-item">SEO / Продвижение</a>
       <a href="/admin/mainpage.html" class="admin-menu-item">Главный экран</a>
       <a href="/admin/chatwidget.html" class="admin-menu-item">Виджет чата / Темы</a>
       <a href="/admin/settings.html" class="admin-menu-item active">Услуги / наполнение</a>
@@ -195,36 +196,6 @@
               <tr><td colspan="3" style="text-align: center; color: var(--muted);">Загрузка...</td></tr>
             </tbody>
           </table>
-        </div>
-      </div>
-
-      <div class="settings-section" id="seoSettingsSection">
-        <div class="admin-content-header">
-          <div>
-            <h2>SEO и продвижение (Яндекс)</h2>
-            <span style="color: var(--muted);">Управление счётчиком Яндекс Метрики, подтверждением Яндекс Вебмастера и индексацией сайта</span>
-          </div>
-        </div>
-        <div style="background: rgba(var(--cream-rgb), 0.03); border: 1px solid var(--line); border-radius: 12px; padding: 24px; max-width: 760px; display: grid; gap: 18px;">
-          <div class="responsive-grid-2">
-            <div class="form-group">
-              <label for="yandexMetrikaIdInput">Номер счётчика Яндекс Метрики</label>
-              <input type="text" id="yandexMetrikaIdInput" inputmode="numeric" placeholder="114026887" maxlength="20">
-              <span style="font-size: 12px; color: var(--muted);">Только цифры идентификатора счётчика. Если оставить пустым, используется номер по умолчанию 114026887.</span>
-            </div>
-            <div class="form-group">
-              <label for="yandexVerificationInput">Код подтверждения Яндекс Вебмастера</label>
-              <input type="text" id="yandexVerificationInput" placeholder="16b72d70203cd3ca" maxlength="128">
-              <span style="font-size: 12px; color: var(--muted);">Можно вставить код или весь метатег — система автоматически извлечёт значение.</span>
-            </div>
-          </div>
-          <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line);">
-            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-              <a href="/sitemap.xml" target="_blank" rel="noopener" class="btn btn-ghost" style="min-height: 36px; padding: 0 14px; font-size: 13px;">Открыть sitemap.xml</a>
-              <a href="/robots.txt" target="_blank" rel="noopener" class="btn btn-ghost" style="min-height: 36px; padding: 0 14px; font-size: 13px;">Открыть robots.txt</a>
-            </div>
-            <button type="button" class="btn btn-primary" id="saveSeoSettingsBtn" style="min-height: 40px; padding: 0 20px; font-size: 14px;">Сохранить настройки SEO</button>
-          </div>
         </div>
       </div>
     </main>

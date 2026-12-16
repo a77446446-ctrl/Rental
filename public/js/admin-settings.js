@@ -310,49 +310,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const yandexMetrikaInput = document.getElementById('yandexMetrikaIdInput');
-  const yandexVerificationInput = document.getElementById('yandexVerificationInput');
-  const saveSeoSettingsBtn = document.getElementById('saveSeoSettingsBtn');
-
-  async function loadSeoSettings() {
-    if (!yandexMetrikaInput || !yandexVerificationInput) return;
-    try {
-      const res = await EcoApi.get('/api/admin/settings');
-      if (res && res.success && res.data) {
-        yandexMetrikaInput.value = res.data.yandexMetrikaId || '';
-        yandexVerificationInput.value = res.data.yandexVerification || '';
-      }
-    } catch (err) {
-      console.error('Ошибка загрузки SEO-настроек:', err);
-    }
-  }
-
-  if (saveSeoSettingsBtn) {
-    saveSeoSettingsBtn.addEventListener('click', async () => {
-      const originalText = saveSeoSettingsBtn.textContent;
-      saveSeoSettingsBtn.disabled = true;
-      saveSeoSettingsBtn.textContent = 'Сохранение...';
-      try {
-        const res = await EcoApi.post('/api/admin/settings', {
-          yandexMetrikaId: yandexMetrikaInput ? yandexMetrikaInput.value.trim() : '',
-          yandexVerification: yandexVerificationInput ? yandexVerificationInput.value.trim() : '',
-        });
-        if (res && res.success && res.data) {
-          if (yandexMetrikaInput) yandexMetrikaInput.value = res.data.yandexMetrikaId || '';
-          if (yandexVerificationInput) yandexVerificationInput.value = res.data.yandexVerification || '';
-        }
-        window.showToast('Настройки SEO и Яндекса сохранены', 'success');
-      } catch (err) {
-        console.error(err);
-        window.showToast('Ошибка сохранения настроек SEO', 'error');
-      } finally {
-        saveSeoSettingsBtn.disabled = false;
-        saveSeoSettingsBtn.textContent = originalText;
-      }
-    });
-  }
-
   loadServices();
   loadHouseItems();
-  loadSeoSettings();
 });
