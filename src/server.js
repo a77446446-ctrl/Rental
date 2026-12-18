@@ -16,7 +16,6 @@ const { router: mediaRoutes, handlePocketbaseProxy } = require('./routes/media.r
 const { requireAdmin } = require('./middleware/auth');
 const externalCalendarService = require('./services/externalCalendar.service');
 const { pbAdmin } = require('./config/pocketbase');
-const { SEO_LANDINGS, SEO_REDIRECTS, renderSeoLandingPage } = require('./services/seoLanding.service');
 
 /* Валидация переменных окружения */
 validateEnv();
@@ -166,9 +165,9 @@ function buildSeoTitle(fileName, brandName, cabinName) {
     const baseCabin = `Домик у озера в Подмосковье | База отдыха «${safeBrand}»`;
     return baseCabin.length <= 70 ? baseCabin : `Домик у озера в Подмосковье | ${safeBrand}`.slice(0, 70);
   }
-  const homeTitle = `${safeBrand} — отдых в Подмосковье, аренда домиков у озера`;
+  const homeTitle = `${safeBrand} — аренда домиков у озера в Подмосковье`;
   if (homeTitle.length >= 45 && homeTitle.length <= 70) return homeTitle;
-  return homeTitle.length > 70 ? `${safeBrand} — отдых в Подмосковье у озера`.slice(0, 70) : `${homeTitle}, отдых на природе`.slice(0, 70);
+  return homeTitle.length > 70 ? `${safeBrand} — аренда домиков у озера`.slice(0, 70) : `${homeTitle}, отдых на природе`.slice(0, 70);
 }
 
 /* Динамическая карта сайта sitemap.xml для поисковых систем (Яндекс, Google) */
@@ -203,11 +202,7 @@ app.get('/sitemap.xml', async (req, res) => {
     // fallback
   }
 
-  const landingUrls = SEO_LANDINGS.map((item) =>
-    `  <url>\n    <loc>${domain}${item.path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`
-  ).join('\n');
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${domain}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>${domain}/cabin.html</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n${landingUrls}\n${cabinUrls ? cabinUrls + '\n' : ''}</urlset>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${domain}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>${domain}/cabin.html</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n${cabinUrls ? cabinUrls + '\n' : ''}</urlset>`;
   res.send(xml);
 });
 
@@ -289,13 +284,13 @@ const serveHtmlWithSeo = (fileName) => {
         } catch (_cabErr) {}
       }
 
-      const defaultHomeDesc = 'Аренда дома в Подмосковье посуточно у озера с баней и сауной. Домики в лесу для отдыха с детьми, цены без посредников — онлайн-бронь.';
+      const defaultHomeDesc = 'Аренда уютных домиков в лесу у озера в Подмосковье (д. Пашуково). Баня, мангал, панорамные виды, онлайн-календарь и прямое бронирование.';
       const defaultCabinDesc = cabinName
         ? `${cabinName} на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории у озера, удобства, актуальные цены и онлайн-бронирование.`
         : 'Уютный домик у озера на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории, удобства, актуальные цены и онлайн-бронирование.';
       const title = buildSeoTitle(fileName, brand.name, cabinName);
       if (fileName === 'index.html') {
-        description = defaultHomeDesc;
+        description = clampSeoDescription(brand.description, defaultHomeDesc);
       } else if (fileName === 'cabin.html') {
         description = clampSeoDescription(description, defaultCabinDesc);
         if (cabinName) {
@@ -349,49 +344,6 @@ app.use(async (req, res, next) => {
       if (isSeoHtmlPath) {
         const fileName = (req.path === '/' || req.path === '/index.html') ? 'index.html' : req.path.slice(1);
         return serveHtmlWithSeo(fileName)(req, res);
-      }
-
-      if (Object.prototype.hasOwnProperty.call(SEO_REDIRECTS, req.path)) {
-        return res.redirect(301, SEO_REDIRECTS[req.path]);
-      }
-
-      const normalizedSlug = req.path.replace(/^\/+|\/+$/g, '');
-      const matchedLanding = SEO_LANDINGS.find((item) => item.slug === normalizedSlug);
-      if (matchedLanding) {
-        if (!req.path.endsWith('/')) {
-          return res.redirect(301, matchedLanding.path);
-        }
-        try {
-          const dataStore = require('./services/dataStore.service');
-          const { getSiteBrand } = require('./services/siteBrand.service');
-          const [brand, settings, services] = await Promise.all([
-            getSiteBrand(),
-            dataStore.get('settings', 'settings.json', {}),
-            dataStore.get('extra_services', 'extra_services.json', []),
-          ]);
-          let cabins = [];
-          try {
-            cabins = await pbAdmin.collection('cabins').getFullList({
-              filter: 'is_active = true',
-              sort: 'sort_order',
-            });
-          } catch (_cabErr) {}
-          const html = renderSeoLandingPage(matchedLanding, {
-            domain: getPublicOrigin(req),
-            brand,
-            metrikaId: (settings && settings.yandexMetrikaId) || config.yandexMetrikaId || DEFAULT_YANDEX_METRIKA_ID,
-            verification: (settings && settings.yandexVerification) || config.yandexVerification || '',
-            cabins,
-            services,
-            checkInTime: (settings && settings.checkInTime) || '16:00',
-            checkOutTime: (settings && settings.checkOutTime) || '14:00',
-          });
-          res.setHeader('Content-Type', 'text/html; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-cache, must-revalidate');
-          return res.status(200).send(html);
-        } catch (landingErr) {
-          console.error('[seo-landing] Ошибка генерации страницы:', landingErr.message);
-        }
       }
     }
   }

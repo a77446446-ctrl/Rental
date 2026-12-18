@@ -1,10 +1,10 @@
-const CACHE_VERSION = 'eco-gorniy-pwa-v72';
+const CACHE_VERSION = 'eco-gorniy-pwa-v71';
 const STATIC_CACHE = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
-  '/css/main.css?v=20261218-seo1',
+  '/css/main.css?v=20261115-calendar',
   '/css/mobile-app.css?v=20261115-motion',
   '/css/light-theme-v2.css?v=20261115-winter-mobile',
   '/css/mobile-layout.css?v=20260821-4',
