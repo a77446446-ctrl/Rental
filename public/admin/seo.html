@@ -94,6 +94,12 @@
       padding-top: 12px;
       border-top: 1px solid var(--line);
     }
+    #saveSeoSettingsBtn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.25);
+      transform: none;
+    }
   </style>
   <link rel="stylesheet" href="/css/admin.css?v=20261113-themes5">
   <link rel="stylesheet" href="/css/admin-responsive.css?v=20261113-themes5">
@@ -156,7 +162,7 @@
             <a href="/sitemap.xml" target="_blank" rel="noopener" class="btn btn-ghost" style="min-height: 36px; padding: 0 14px; font-size: 13px;">Открыть sitemap.xml</a>
             <a href="/robots.txt" target="_blank" rel="noopener" class="btn btn-ghost" style="min-height: 36px; padding: 0 14px; font-size: 13px;">Открыть robots.txt</a>
           </div>
-          <button type="button" class="btn btn-primary" id="saveSeoSettingsBtn" style="min-height: 42px; padding: 0 24px; font-size: 14px;">Сохранить настройки SEO</button>
+          <button type="button" class="btn btn-primary" id="saveSeoSettingsBtn" disabled style="min-height: 42px; padding: 0 24px; font-size: 14px;">Сохранить настройки SEO</button>
         </div>
       </div>
 
@@ -194,18 +200,50 @@
     var verificationInput = document.getElementById('yandexVerificationInput');
     var saveBtn = document.getElementById('saveSeoSettingsBtn');
 
+    var savedState = {
+      yandexMetrikaId: '',
+      yandexVerification: ''
+    };
+
     function extractSettingsData(res) {
       if (!res || typeof res !== 'object') return null;
       return res.data && typeof res.data === 'object' ? res.data : res;
     }
+
+    function applySavedPlaceholders(data) {
+      savedState.yandexMetrikaId = String((data && data.yandexMetrikaId) || '').trim();
+      savedState.yandexVerification = String((data && data.yandexVerification) || '').trim();
+
+      metrikaInput.value = '';
+      metrikaInput.placeholder = savedState.yandexMetrikaId || '114026887';
+
+      verificationInput.value = '';
+      verificationInput.placeholder = savedState.yandexVerification || '16b72d70203cd3ca';
+
+      updateSaveButtonState();
+    }
+
+    function hasPendingChanges() {
+      var nextMetrika = metrikaInput.value.trim();
+      var nextVerification = verificationInput.value.trim();
+      var metrikaChanged = nextMetrika !== '' && nextMetrika !== savedState.yandexMetrikaId;
+      var verificationChanged = nextVerification !== '' && nextVerification !== savedState.yandexVerification;
+      return metrikaChanged || verificationChanged;
+    }
+
+    function updateSaveButtonState() {
+      saveBtn.disabled = !hasPendingChanges();
+    }
+
+    metrikaInput.addEventListener('input', updateSaveButtonState);
+    verificationInput.addEventListener('input', updateSaveButtonState);
 
     async function loadSeoSettings() {
       try {
         var res = await EcoApi.get('/api/admin/settings');
         var data = extractSettingsData(res);
         if (data) {
-          metrikaInput.value = data.yandexMetrikaId || '';
-          verificationInput.value = data.yandexVerification || '';
+          applySavedPlaceholders(data);
         }
       } catch (err) {
         console.error('Ошибка загрузки SEO-настроек:', err);
@@ -213,25 +251,33 @@
     }
 
     saveBtn.addEventListener('click', async function() {
+      if (!hasPendingChanges()) return;
       var originalText = saveBtn.textContent;
+      var nextMetrika = metrikaInput.value.trim();
+      var nextVerification = verificationInput.value.trim();
+      var payload = {};
+      if (nextMetrika !== '') payload.yandexMetrikaId = nextMetrika;
+      if (nextVerification !== '') payload.yandexVerification = nextVerification;
+
       saveBtn.disabled = true;
       saveBtn.textContent = 'Сохранение...';
       try {
-        var res = await EcoApi.post('/api/admin/settings', {
-          yandexMetrikaId: metrikaInput.value.trim(),
-          yandexVerification: verificationInput.value.trim()
-        });
+        var res = await EcoApi.post('/api/admin/settings', payload);
         var data = extractSettingsData(res);
         if (data) {
-          metrikaInput.value = data.yandexMetrikaId || '';
-          verificationInput.value = data.yandexVerification || '';
+          applySavedPlaceholders(data);
+        } else {
+          applySavedPlaceholders({
+            yandexMetrikaId: nextMetrika !== '' ? nextMetrika : savedState.yandexMetrikaId,
+            yandexVerification: nextVerification !== '' ? nextVerification : savedState.yandexVerification
+          });
         }
         window.showToast('Настройки SEO и Яндекса сохранены', 'success');
       } catch (err) {
         console.error(err);
         window.showToast('Ошибка сохранения настроек SEO', 'error');
+        updateSaveButtonState();
       } finally {
-        saveBtn.disabled = false;
         saveBtn.textContent = originalText;
       }
     });
