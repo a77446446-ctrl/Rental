@@ -5832,3 +5832,38 @@ body.theme-light .chat-header {
   background: #1e242b !important;
   color: #ffffff !important;
 }
+
+.footer-seo-links {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--cream-rgb), 0.1);
+}
+
+.footer-seo-links a {
+  font-size: 12px;
+  color: var(--muted-2);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-seo-links a:hover {
+  color: var(--gold);
+}
+
+body.theme-light .footer-seo-links {
+  border-top-color: rgba(17, 24, 39, 0.1);
+}
+
+body.theme-light .footer-seo-links a {
+  color: #4b5563;
+}
+
+body.theme-light .footer-seo-links a:hover {
+  color: #111827;
+}

@@ -370,6 +370,31 @@ test('Yandex verification and search indexing files are present', () => {
   assert.match(settingsController, /yandexVerification/);
 });
 
+test('SEO landing pages cover key Yandex clusters with valid markup and redirects', () => {
+  const { SEO_LANDINGS, findLandingByPath, getRedirectTarget, renderSeoLandingHtml } = require('../src/services/seoLanding.service');
+  const root = path.join(__dirname, '..');
+  const sitemap = fs.readFileSync(path.join(root, 'public/sitemap.xml'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+
+  assert.equal(SEO_LANDINGS.length, 4);
+  SEO_LANDINGS.forEach((landing) => {
+    assert.ok(findLandingByPath(landing.path));
+    assert.match(sitemap, new RegExp(`<loc>https://eco-gorniy\\.ru${landing.path.replace(/\//g, '\\/')}</loc>`));
+    assert.match(index, new RegExp(`href="${landing.path.replace(/\//g, '\\/')}"`));
+
+    const html = renderSeoLandingHtml(landing, { brandName: 'ЭКО Горный', minPrice: 8000 });
+    assert.equal((html.match(/<h1\b/gi) || []).length, 1, landing.slug);
+    assert.match(html, /class="seo-grid"/, landing.slug);
+    assert.match(html, /ym\(114026887,\s*"init"/, landing.slug);
+    assert.match(html, /от 8[\s\u00a0]000 ₽ \/ сутки/, landing.slug);
+    assert.doesNotMatch(html, /noindex/i, landing.slug);
+  });
+
+  assert.equal(getRedirectTarget('/otdyh-v-podmoskove-nedorogo/'), '/baza-otdyha-v-podmoskove/');
+  assert.equal(getRedirectTarget('/otdyh-s-detmi-v-podmoskove/'), '/baza-otdyha-v-podmoskove/');
+  assert.equal(getRedirectTarget('/baza-otdyha-v-lesu/'), '/baza-otdyha-u-ozera/');
+});
+
 test('every admin page uses the unified responsive stylesheet', () => {
   const adminDir = path.join(__dirname, '..', 'public/admin');
   const pages = fs.readdirSync(adminDir).filter((name) => name.endsWith('.html'));

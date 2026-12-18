@@ -16,6 +16,7 @@ const { router: mediaRoutes, handlePocketbaseProxy } = require('./routes/media.r
 const { requireAdmin } = require('./middleware/auth');
 const externalCalendarService = require('./services/externalCalendar.service');
 const { pbAdmin } = require('./config/pocketbase');
+const { SEO_LANDINGS, findLandingByPath, getRedirectTarget, renderSeoLandingHtml } = require('./services/seoLanding.service');
 
 /* Валидация переменных окружения */
 validateEnv();
@@ -165,9 +166,9 @@ function buildSeoTitle(fileName, brandName, cabinName) {
     const baseCabin = `Домик у озера в Подмосковье | База отдыха «${safeBrand}»`;
     return baseCabin.length <= 70 ? baseCabin : `Домик у озера в Подмосковье | ${safeBrand}`.slice(0, 70);
   }
-  const homeTitle = `${safeBrand} — аренда домиков у озера в Подмосковье`;
+  const homeTitle = `${safeBrand} — база отдыха в Подмосковье у озера в лесу`;
   if (homeTitle.length >= 45 && homeTitle.length <= 70) return homeTitle;
-  return homeTitle.length > 70 ? `${safeBrand} — аренда домиков у озера`.slice(0, 70) : `${homeTitle}, отдых на природе`.slice(0, 70);
+  return homeTitle.length > 70 ? `${safeBrand} — база отдыха у озера в Подмосковье`.slice(0, 70) : `${homeTitle}, отдых с детьми`.slice(0, 70);
 }
 
 /* Динамическая карта сайта sitemap.xml для поисковых систем (Яндекс, Google) */
@@ -202,7 +203,11 @@ app.get('/sitemap.xml', async (req, res) => {
     // fallback
   }
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${domain}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>${domain}/cabin.html</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n${cabinUrls ? cabinUrls + '\n' : ''}</urlset>`;
+  const landingUrls = SEO_LANDINGS.map((item) => (
+    `  <url>\n    <loc>${domain}${item.path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${item.changefreq}</changefreq>\n    <priority>${item.priority}</priority>\n  </url>`
+  )).join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${domain}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>${domain}/cabin.html</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n${landingUrls}\n${cabinUrls ? cabinUrls + '\n' : ''}</urlset>`;
   res.send(xml);
 });
 
@@ -284,7 +289,7 @@ const serveHtmlWithSeo = (fileName) => {
         } catch (_cabErr) {}
       }
 
-      const defaultHomeDesc = 'Аренда уютных домиков в лесу у озера в Подмосковье (д. Пашуково). Баня, мангал, панорамные виды, онлайн-календарь и прямое бронирование.';
+      const defaultHomeDesc = 'База отдыха и аренда домиков у озера в лесу в Подмосковье (д. Пашуково). Посуточно для семьи и с детьми, баня, сауна, мангал и онлайн-бронирование.';
       const defaultCabinDesc = cabinName
         ? `${cabinName} на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории у озера, удобства, актуальные цены и онлайн-бронирование.`
         : 'Уютный домик у озера на базе отдыха «ЭКО Горный» в Подмосковье: фото интерьера и территории, удобства, актуальные цены и онлайн-бронирование.';
@@ -328,8 +333,18 @@ const serveHtmlWithSeo = (fileName) => {
 
 app.use(async (req, res, next) => {
   if (req.method === 'GET' && !req.path.startsWith('/admin') && !req.path.startsWith('/api') && !req.path.startsWith('/media')) {
+    const redirectTarget = getRedirectTarget(req.path);
+    if (redirectTarget) {
+      return res.redirect(301, redirectTarget);
+    }
+
+    const seoLanding = findLandingByPath(req.path);
+    if (seoLanding && req.path !== seoLanding.path) {
+      return res.redirect(301, seoLanding.path);
+    }
+
     const isSeoHtmlPath = ['/', '/index.html', '/cabin.html', '/success.html'].includes(req.path);
-    if (isSeoHtmlPath || (req.headers.accept && req.headers.accept.includes('text/html'))) {
+    if (seoLanding || isSeoHtmlPath || (req.headers.accept && req.headers.accept.includes('text/html'))) {
       try {
         const dataStore = require('./services/dataStore.service');
         const settings = await dataStore.get('settings', 'settings.json', {});
@@ -339,6 +354,51 @@ app.use(async (req, res, next) => {
         }
       } catch (err) {
         // ignore
+      }
+
+      if (seoLanding) {
+        try {
+          const dataStore = require('./services/dataStore.service');
+          const { getSiteBrand } = require('./services/siteBrand.service');
+          const [brand, settings, mainpage] = await Promise.all([
+            getSiteBrand(),
+            dataStore.get('settings', 'settings.json', {}),
+            dataStore.get('mainpage', 'mainpage.json', {}),
+          ]);
+
+          let minPrice = 0;
+          try {
+            const cabins = await pbAdmin.collection('cabins').getFullList({
+              filter: 'is_active = true',
+              fields: 'weekday_price,base_price,price',
+            });
+            cabins.forEach((c) => {
+              const candidate = Number(c.weekday_price || c.base_price || c.price || 0);
+              if (Number.isFinite(candidate) && candidate > 0 && (minPrice === 0 || candidate < minPrice)) {
+                minPrice = candidate;
+              }
+            });
+          } catch (_priceErr) {}
+
+          const html = renderSeoLandingHtml(seoLanding, {
+            domain: getPublicOrigin(req),
+            brandName: brand.name,
+            logoUrl: brand.logoUrl,
+            checkInTime: (settings && settings.checkInTime) || '16:00',
+            checkOutTime: (settings && settings.checkOutTime) || '14:00',
+            phone: (mainpage && mainpage.contacts && mainpage.contacts.phone) || '',
+            address: (mainpage && mainpage.contacts && mainpage.contacts.address) || undefined,
+            metrikaId: (settings && settings.yandexMetrikaId) || config.yandexMetrikaId || DEFAULT_YANDEX_METRIKA_ID,
+            verification: (settings && settings.yandexVerification) || config.yandexVerification || '',
+            minPrice,
+          });
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'public, max-age=3600');
+          return res.send(html);
+        } catch (err) {
+          console.error('[seo-landing] render error:', err.message);
+          return next();
+        }
       }
 
       if (isSeoHtmlPath) {

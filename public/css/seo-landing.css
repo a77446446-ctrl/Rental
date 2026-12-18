@@ -1,0 +1,444 @@
+/* Лёгкие информационные SEO-страницы в стиле основного сайта eco-gorniy.ru */
+
+.seo-landing-page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--cream);
+}
+
+.seo-landing-shell {
+  width: min(calc(100% - 32px), var(--max, 1180px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+.seo-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(var(--panel-rgb, 24, 19, 16), 0.78);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.2);
+}
+
+.seo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--cream);
+  text-decoration: none;
+}
+
+.seo-brand-mark {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(var(--cream-rgb), 0.18);
+  background: linear-gradient(135deg, rgba(var(--moss-rgb), 0.72), rgba(39, 31, 24, 0.9));
+  color: var(--gold);
+  font-family: "Cormorant Garamond", serif;
+  font-size: 20px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.seo-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.seo-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.seo-brand-text strong {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seo-brand-text span {
+  font-size: 11px;
+  color: var(--muted-2);
+  margin-top: 3px;
+}
+
+.seo-topbar-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--cream-rgb), 0.16);
+  background: rgba(var(--moss-rgb), 0.3);
+  color: var(--cream);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.seo-topbar-cta:hover {
+  transform: translateY(-1px);
+  background: rgba(var(--moss-rgb), 0.48);
+}
+
+.seo-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 14px;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.seo-breadcrumbs a {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.seo-breadcrumbs a:hover {
+  text-decoration: underline;
+}
+
+.seo-hero {
+  padding: clamp(24px, 4vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 14%, rgba(var(--moss-rgb), 0.24), transparent 22rem),
+    rgba(var(--panel-rgb, 24, 19, 16), 0.78);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.24);
+}
+
+.seo-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.seo-hero h1 {
+  margin: 12px 0 14px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.seo-lead {
+  max-width: 780px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.seo-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.seo-metric {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--cream-rgb), 0.12);
+  background: rgba(var(--cream-rgb), 0.045);
+}
+
+.seo-metric strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+.seo-metric span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted-2);
+  line-height: 1.4;
+}
+
+.seo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.seo-actions .btn {
+  text-decoration: none;
+  min-height: 44px;
+  padding: 0 20px;
+}
+
+/* Ровная двухколоночная сетка одинаковой высоты */
+.seo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 22px;
+  align-items: stretch;
+}
+
+.seo-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(22px, 3vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(var(--panel-rgb, 24, 19, 16), 0.72);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.2);
+}
+
+.seo-card h2 {
+  margin: 0 0 14px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.08;
+  font-weight: 600;
+  color: var(--cream);
+}
+
+.seo-card p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.seo-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.seo-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--cream);
+}
+
+.seo-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.seo-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+}
+
+.seo-info-table th,
+.seo-info-table td {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(var(--cream-rgb), 0.1);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  vertical-align: top;
+}
+
+.seo-info-table tr:last-child th,
+.seo-info-table tr:last-child td {
+  border-bottom: none;
+}
+
+.seo-info-table th {
+  width: 42%;
+  padding-right: 12px;
+  color: var(--muted-2);
+  font-weight: 600;
+}
+
+.seo-info-table td {
+  color: var(--cream);
+}
+
+.seo-faq-list {
+  display: grid;
+  gap: 12px;
+}
+
+.seo-faq-item {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--cream-rgb), 0.1);
+  background: rgba(var(--cream-rgb), 0.035);
+}
+
+.seo-faq-item h3 {
+  margin: 0 0 6px;
+  font-family: "Manrope", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+.seo-faq-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.seo-card-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+.seo-footer {
+  margin-top: 28px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(var(--panel-rgb, 24, 19, 16), 0.62);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.seo-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.seo-footer-links a {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.seo-footer-links a:hover,
+.seo-footer-links a[aria-current="page"] {
+  color: var(--gold);
+}
+
+.seo-footer-note {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+/* Светлая тема */
+body.theme-light .seo-topbar,
+body.theme-light .seo-hero,
+body.theme-light .seo-card,
+body.theme-light .seo-footer {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(17, 24, 39, 0.12);
+  box-shadow: 0 12px 36px rgba(17, 24, 39, 0.08);
+}
+
+body.theme-light .seo-hero h1,
+body.theme-light .seo-card h2,
+body.theme-light .seo-brand,
+body.theme-light .seo-metric strong,
+body.theme-light .seo-list li,
+body.theme-light .seo-info-table td,
+body.theme-light .seo-faq-item h3 {
+  color: #111827;
+}
+
+body.theme-light .seo-lead,
+body.theme-light .seo-card p,
+body.theme-light .seo-faq-item p,
+body.theme-light .seo-footer-links a {
+  color: #374151;
+}
+
+body.theme-light .seo-metric,
+body.theme-light .seo-faq-item {
+  background: #f9fafb;
+  border-color: rgba(17, 24, 39, 0.09);
+}
+
+body.theme-light .seo-info-table th,
+body.theme-light .seo-info-table td {
+  border-bottom-color: rgba(17, 24, 39, 0.09);
+}
+
+@media (max-width: 860px) {
+  .seo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .seo-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .seo-landing-shell {
+    width: calc(100% - 20px);
+    padding: 16px 0 32px;
+  }
+
+  .seo-topbar {
+    padding: 10px 12px;
+  }
+
+  .seo-brand-text strong {
+    font-size: 18px;
+  }
+
+  .seo-topbar-cta {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .seo-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .seo-footer {
+    padding: 16px;
+  }
+}
