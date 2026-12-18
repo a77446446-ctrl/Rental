@@ -194,12 +194,18 @@
     var verificationInput = document.getElementById('yandexVerificationInput');
     var saveBtn = document.getElementById('saveSeoSettingsBtn');
 
+    function extractSettingsData(res) {
+      if (!res || typeof res !== 'object') return null;
+      return res.data && typeof res.data === 'object' ? res.data : res;
+    }
+
     async function loadSeoSettings() {
       try {
         var res = await EcoApi.get('/api/admin/settings');
-        if (res && res.success && res.data) {
-          metrikaInput.value = res.data.yandexMetrikaId || '';
-          verificationInput.value = res.data.yandexVerification || '';
+        var data = extractSettingsData(res);
+        if (data) {
+          metrikaInput.value = data.yandexMetrikaId || '';
+          verificationInput.value = data.yandexVerification || '';
         }
       } catch (err) {
         console.error('Ошибка загрузки SEO-настроек:', err);
@@ -215,9 +221,10 @@
           yandexMetrikaId: metrikaInput.value.trim(),
           yandexVerification: verificationInput.value.trim()
         });
-        if (res && res.success && res.data) {
-          metrikaInput.value = res.data.yandexMetrikaId || '';
-          verificationInput.value = res.data.yandexVerification || '';
+        var data = extractSettingsData(res);
+        if (data) {
+          metrikaInput.value = data.yandexMetrikaId || '';
+          verificationInput.value = data.yandexVerification || '';
         }
         window.showToast('Настройки SEO и Яндекса сохранены', 'success');
       } catch (err) {

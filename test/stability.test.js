@@ -364,6 +364,8 @@ test('Yandex verification and search indexing files are present', () => {
   assert.match(adminSeoHtml, /id="yandexMetrikaIdInput"/);
   assert.match(adminSeoHtml, /id="yandexVerificationInput"/);
   assert.match(adminSeoHtml, /id="saveSeoSettingsBtn"/);
+  assert.match(adminSeoHtml, /extractSettingsData/);
+  assert.doesNotMatch(adminSeoHtml, /res\.success && res\.data/);
   assert.match(adminAnalyticsHtml, /href="\/admin\/seo\.html"/);
   assert.doesNotMatch(adminSettingsHtml, /id="seoSettingsSection"/);
   assert.match(settingsController, /yandexMetrikaId/);
