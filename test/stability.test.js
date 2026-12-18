@@ -370,6 +370,64 @@ test('Yandex verification and search indexing files are present', () => {
   assert.match(settingsController, /yandexVerification/);
 });
 
+test('SEO landing pages cover key Yandex clusters with unique metadata, FAQ, footer links and redirects', () => {
+  const publicDir = path.join(__dirname, '..', 'public');
+  const index = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const sitemap = fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
+  const { SEO_LANDINGS, SEO_REDIRECTS, renderSeoLandingPage } = require('../src/services/seoLanding.service');
+
+  assert.equal(SEO_LANDINGS.length, 4);
+  const titles = new Set();
+  const descs = new Set();
+
+  SEO_LANDINGS.forEach((page) => {
+    const title = page.titleForBrand('ЭКО Горный');
+    assert.ok(title.length >= 45 && title.length <= 70, `${page.slug} title len=${title.length}`);
+    assert.ok(page.description.length >= 120 && page.description.length <= 160, `${page.slug} desc len=${page.description.length}`);
+    assert.equal(titles.has(title), false);
+    assert.equal(descs.has(page.description), false);
+    titles.add(title);
+    descs.add(page.description);
+
+    const textLen = [page.lead, ...page.paragraphs, ...page.bullets, page.closingParagraph, ...page.faq.map((f) => f.q + ' ' + f.a)].join(' ').length;
+    assert.ok(textLen >= 1500, `${page.slug} text too short: ${textLen}`);
+    assert.ok(page.faq.length >= 3, `${page.slug} needs FAQ`);
+    assert.ok(sitemap.includes(`https://eco-gorniy.ru${page.path}`), `sitemap missing ${page.path}`);
+    assert.ok(index.includes(`href="${page.path}"`), `footer missing ${page.path}`);
+
+    const html = renderSeoLandingPage(page, {
+      domain: 'https://eco-gorniy.ru',
+      brand: { name: 'ЭКО Горный' },
+      metrikaId: '114026887',
+      verification: '16b72d70203cd3ca',
+      cabins: [
+        {
+          id: 'cab1',
+          slug: 'domik-1',
+          name: 'Домик Лесной',
+          description: 'Уютный дом с панорамными окнами.',
+          capacity: 4,
+          base_price: 9000,
+          images_urls: [JSON.stringify({ url: 'http://localhost:8090/api/files/cabins/cab1/photo.webp', category: 'main' })],
+        },
+      ],
+      services: [{ name: 'Баня', price: 3500, is_active: true }],
+    });
+    assert.equal((html.match(/<h1\b/gi) || []).length, 1);
+    assert.match(html, /ym\(114026887,\s*"init"/);
+    assert.match(html, /"@type":"FAQPage"/);
+    assert.match(html, /Домик Лесной/);
+    assert.match(html, /9 000 ₽/);
+    assert.match(html, /rel="canonical" href="https:\/\/eco-gorniy\.ru\//);
+    assert.doesNotMatch(html, /noindex/i);
+  });
+
+  assert.equal(SEO_REDIRECTS['/otdyh-v-podmoskove-nedorogo/'], '/arenda-doma-v-podmoskove-posutochno/');
+  assert.equal(SEO_REDIRECTS['/arenda-domov-s-saunoy-posutochno/'], '/arenda-doma-s-saunoy/');
+  assert.equal(SEO_REDIRECTS['/arenda-doma-v-noginske/'], '/arenda-doma-noginsk-schelkovo/');
+  assert.equal(SEO_REDIRECTS['/arenda-doma-v-schelkovo/'], '/arenda-doma-noginsk-schelkovo/');
+});
+
 test('every admin page uses the unified responsive stylesheet', () => {
   const adminDir = path.join(__dirname, '..', 'public/admin');
   const pages = fs.readdirSync(adminDir).filter((name) => name.endsWith('.html'));

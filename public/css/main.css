@@ -997,6 +997,26 @@ textarea.input { min-height: 94px; padding-top: 15px; resize: vertical; }
 }
 .footer-contact { text-align: right; line-height: 1.6; }
 
+.footer-seo-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.footer-seo-links a {
+  color: var(--muted-2);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.footer-seo-links a:hover {
+  color: var(--gold);
+}
+
 /* Loading skeleton */
 .skeleton-line { height: 14px; border-radius: 4px; background: rgba(var(--cream-rgb),.08); animation: skeleton-pulse 1.6s ease-in-out infinite; }
 .skeleton-line.wide { width: 80%; margin-bottom: 8px; }
