@@ -166,8 +166,17 @@
 
   window.addEventListener('load', function () {
     var refreshing = false;
+    var hadController = Boolean(navigator.serviceWorker.controller);
+    var isAdminPage = window.location.pathname.indexOf('/admin') === 0;
+
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (refreshing) return;
+      if (refreshing || !hadController || isAdminPage) return;
+      try {
+        var lastReload = Number(window.sessionStorage.getItem('eco_sw_reloaded_at') || 0);
+        if (lastReload && (Date.now() - lastReload) < 15000) return;
+        window.sessionStorage.setItem('eco_sw_reloaded_at', String(Date.now()));
+        window.sessionStorage.setItem('eco_splash_seen', '1');
+      } catch (_e) {}
       refreshing = true;
       window.location.reload();
     });
