@@ -8,7 +8,7 @@
 
   var SUBTHEMES = ['none', 'new-year', 'feb23', 'mar8', 'spring', 'may1', 'sep1', 'nov4'];
   var ASSET_BASE = '/seasonal-decor/';
-  var ASSET_VERSION = '?v=20261115-13';
+  var ASSET_VERSION = '?v=20261224-1';
 
   var META = {
     'none': {
@@ -60,7 +60,12 @@
       logoCharm: 'logo-charm.svg',
       accent: 'snowman.webp',
       particles: ['particle.svg', 'particle-alt.svg', 'snowflake-detail.svg'],
-      cardCornerRight: 'house-fir-branch.webp',
+      cardCornerRight: [
+        'house-fir-branch.webp',
+        'house-fir-branch-2.webp',
+        'house-fir-branch-3.webp',
+        'house-fir-branch-4.webp'
+      ],
       icicles: 'icicles-short.svg',
       buttonCharm: 'snowflake-detail.svg'
     },
@@ -150,6 +155,7 @@
 
   var observer = null;
   var syncScheduled = false;
+  var particleRuntime = null;
 
   function normalizeSubtheme(value) {
     var v = String(value || 'none').trim();
@@ -197,7 +203,23 @@
     target.classList.remove('subtheme-particles-on');
   }
 
+  function stopParticlesRuntime() {
+    if (!particleRuntime) return;
+    particleRuntime.active = false;
+    if (particleRuntime.rafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(particleRuntime.rafId);
+    }
+    if (particleRuntime.onResize && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('resize', particleRuntime.onResize);
+    }
+    if (particleRuntime.onVisibility && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('visibilitychange', particleRuntime.onVisibility);
+    }
+    particleRuntime = null;
+  }
+
   function removeAllDecorations() {
+    stopParticlesRuntime();
     document.querySelectorAll(DECOR_SELECTOR).forEach(function (el) {
       if (el && el.parentNode) el.parentNode.removeChild(el);
     });
@@ -207,8 +229,19 @@
   }
 
   /* ========================================================================
-     1. Фоновые падающие частицы
+     1. Фоновые падающие частицы на графическом холсте (canvas + rAF)
+     Работает плавно на реальных телефонах, включая режим энергосбережения.
      ======================================================================== */
+  function isReducedMotionPreferred() {
+    try {
+      return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_e) {
+      return false;
+    }
+  }
+
   function renderParticles(subtheme) {
     var assets = getAssets(subtheme);
     if (!document.body || !assets || !currentState.particles) return;
@@ -218,33 +251,173 @@
     layer.className = 'holiday-particles-layer';
     layer.setAttribute('aria-hidden', 'true');
 
+    var canvas = document.createElement('canvas');
+    canvas.className = 'holiday-particles-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    layer.appendChild(canvas);
+    document.body.appendChild(layer);
+
+    if (typeof canvas.getContext !== 'function') return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
     var list = assets.particles && assets.particles.length ? assets.particles : ['particle.svg'];
     var winter = subtheme === 'new-year';
-    var count = winter ? 30 : 12;
-    for (var i = 0; i < count; i++) {
-      var p = document.createElement('span');
-      p.className = 'holiday-particle';
+    var reduced = isReducedMotionPreferred();
+    var sprites = list.map(function (file) {
+      var img = document.createElement('img');
+      img.decoding = 'async';
+      img.src = assetUrl(subtheme, file);
+      return img;
+    });
 
-      var leftPct = ((i * 37 + 11) % 94) + 2;
-      var sizePx = winter ? 8 + ((i * 5) % 12) : 9 + ((i * 5) % 7);
-      var durSec = (winter ? 11 : 16) + ((i * 3) % 9);
-      var delaySec = -((i * 1.7) % (winter ? 19 : 10));
-      var driftPx = (i % 2 === 0 ? 1 : -1) * (24 + (i % 5) * 14);
-      var opacityVal = (winter ? 0.62 : 0.24) + (i % 4) * 0.04;
+    var state = {
+      active: true,
+      rafId: 0,
+      width: 0,
+      height: 0,
+      dpr: 1,
+      items: [],
+      lastTime: 0,
+      onResize: null,
+      onVisibility: null
+    };
 
-      p.style.setProperty('--p-left', leftPct + '%');
-      p.style.setProperty('--p-size', sizePx + 'px');
-      p.style.setProperty('--p-dur', durSec.toFixed(1) + 's');
-      p.style.setProperty('--p-delay', delaySec.toFixed(1) + 's');
-      p.style.setProperty('--p-drift', driftPx + 'px');
-      p.style.setProperty('--p-opacity', opacityVal.toFixed(2));
-
-      var file = list[i % list.length];
-      p.appendChild(createDecorImg(assetUrl(subtheme, file), 'holiday-particle-img'));
-      layer.appendChild(p);
+    function targetCount(w) {
+      var mobile = w <= 760;
+      var base = winter ? (mobile ? 26 : 42) : (mobile ? 10 : 18);
+      return reduced ? Math.max(8, Math.round(base * 0.58)) : base;
     }
 
-    document.body.appendChild(layer);
+    function pickX(w) {
+      if (winter || w <= 760) {
+        return Math.random() * w;
+      }
+      var side = Math.random() < 0.5;
+      var band = Math.max(60, w * 0.16);
+      return side ? Math.random() * band : w - Math.random() * band;
+    }
+
+    function createParticle(w, h, randomY) {
+      var mobile = w <= 760;
+      var speedFactor = reduced ? 0.65 : 1;
+      var minSize = winter ? (mobile ? 8 : 9) : 9;
+      var maxSize = winter ? (mobile ? 17 : 21) : 16;
+      var size = minSize + Math.random() * (maxSize - minSize);
+      var speedY = (winter ? (24 + Math.random() * 36) : (18 + Math.random() * 24)) * speedFactor;
+      return {
+        x: pickX(w),
+        y: randomY ? Math.random() * (h + 40) - 20 : -size - Math.random() * 40,
+        size: size,
+        speedY: speedY,
+        swayAmp: (12 + Math.random() * 26) * (mobile ? 0.75 : 1),
+        swaySpeed: (0.45 + Math.random() * 0.85) * speedFactor,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * (winter ? 0.7 : 0.9) * speedFactor,
+        opacity: winter ? (0.48 + Math.random() * 0.36) : (0.28 + Math.random() * 0.24),
+        spriteIdx: Math.floor(Math.random() * sprites.length)
+      };
+    }
+
+    function resize() {
+      var w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 360);
+      var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 640);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.width = w;
+      state.height = h;
+      state.dpr = dpr;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var needed = targetCount(w);
+      while (state.items.length < needed) {
+        state.items.push(createParticle(w, h, true));
+      }
+      if (state.items.length > needed) {
+        state.items.length = needed;
+      }
+    }
+
+    function step(now) {
+      if (!state.active) return;
+      if (document.hidden) {
+        state.lastTime = 0;
+        state.rafId = 0;
+        return;
+      }
+
+      if (!state.lastTime) state.lastTime = now;
+      // Ограничиваем шаг времени, чтобы после разблокировки телефона не было рывков
+      var dt = Math.min(0.05, Math.max(0.001, (now - state.lastTime) / 1000));
+      state.lastTime = now;
+
+      var w = state.width;
+      var h = state.height;
+      ctx.clearRect(0, 0, w, h);
+
+      for (var i = 0; i < state.items.length; i++) {
+        var p = state.items[i];
+        p.y += p.speedY * dt;
+        p.phase += p.swaySpeed * dt;
+        p.rot += p.rotSpeed * dt;
+
+        var drawX = p.x + Math.sin(p.phase) * p.swayAmp;
+        if (p.y > h + p.size + 12) {
+          state.items[i] = createParticle(w, h, false);
+          continue;
+        }
+
+        // Мягкое появление сверху и затухание у самого нижнего края
+        var fadeIn = Math.min(1, Math.max(0, (p.y + p.size) / 60));
+        var fadeOut = Math.min(1, Math.max(0, (h - p.y + 20) / 80));
+        var alpha = p.opacity * fadeIn * fadeOut;
+        if (alpha <= 0.01) continue;
+
+        var sprite = sprites[p.spriteIdx];
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(drawX, p.y);
+        ctx.rotate(p.rot);
+        if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+          ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+        } else if (winter) {
+          ctx.fillStyle = '#eef5ff';
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      state.rafId = requestAnimationFrame(step);
+    }
+
+    state.onResize = function () {
+      if (!state.active) return;
+      resize();
+    };
+    state.onVisibility = function () {
+      if (!state.active) return;
+      if (!document.hidden && !state.rafId) {
+        state.lastTime = 0;
+        state.rafId = requestAnimationFrame(step);
+      }
+    };
+
+    resize();
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('resize', state.onResize, { passive: true });
+    }
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', state.onVisibility);
+    }
+
+    particleRuntime = state;
+    if (!document.hidden) {
+      state.rafId = requestAnimationFrame(step);
+    }
   }
 
   /* ========================================================================
@@ -380,7 +553,10 @@
     decor.appendChild(edge);
     // Подвеска допустима только над фотографией дома, вдали от текста и формы.
     if (card.classList.contains('house-card') && assets.cardCornerRight) {
-      decor.appendChild(createDecorBox('holiday-card-top-right', assetUrl(subtheme, assets.cardCornerRight)));
+      var cornerFile = Array.isArray(assets.cardCornerRight)
+        ? assets.cardCornerRight[index % assets.cardCornerRight.length]
+        : assets.cardCornerRight;
+      decor.appendChild(createDecorBox('holiday-card-top-right', assetUrl(subtheme, cornerFile)));
     }
     if (subtheme === 'new-year' && card.id === 'contact-bg-card') {
       decor.appendChild(createIcicles(assets, 'holiday-banner-icicles'));
@@ -513,6 +689,7 @@
     } else {
       var pLayer = document.querySelector('.holiday-particles-layer');
       if (!nextParticles && pLayer && pLayer.parentNode) {
+        stopParticlesRuntime();
         pLayer.parentNode.removeChild(pLayer);
       }
     }
@@ -535,8 +712,7 @@
 
   function playCalendarSnowball(cell) {
     if (!cell || currentState.subtheme !== 'new-year' ||
-      typeof cell.animate !== 'function' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      typeof cell.animate !== 'function') return;
 
     var bounds = cell.getBoundingClientRect();
     var flightMs = 250;
