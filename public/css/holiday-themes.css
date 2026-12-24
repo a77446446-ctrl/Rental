@@ -467,3 +467,36 @@ body.subtheme-new-year .holiday-particles-layer {
   height: 26px;
   filter: drop-shadow(0 2px 2px rgb(32 45 62 / 44%));
 }
+
+/* В панели управления сезонные частицы падают строго за блоками, не перекрывая контент и кнопки. */
+body:has(.admin-layout) .holiday-particles-layer {
+  z-index: 0 !important;
+}
+body:has(.admin-layout) .admin-layout {
+  position: relative;
+  z-index: 2;
+}
+body:has(.admin-layout) .admin-sidebar,
+body:has(.admin-layout) .panel,
+body:has(.admin-layout) .chat-list,
+body:has(.admin-layout) .chat-thread,
+body:has(.admin-layout) .booking-card,
+body:has(.admin-layout) .cabin-card,
+body:has(.admin-layout) .card,
+body:has(.admin-layout) .stat-card,
+body:has(.admin-layout) .analytics-disclosure {
+  position: relative;
+  z-index: 2;
+  background-color: rgba(18, 15, 13, 0.92);
+}
+body.theme-light:has(.admin-layout) .admin-sidebar,
+body.theme-light:has(.admin-layout) .panel,
+body.theme-light:has(.admin-layout) .chat-list,
+body.theme-light:has(.admin-layout) .chat-thread,
+body.theme-light:has(.admin-layout) .booking-card,
+body.theme-light:has(.admin-layout) .cabin-card,
+body.theme-light:has(.admin-layout) .card,
+body.theme-light:has(.admin-layout) .stat-card,
+body.theme-light:has(.admin-layout) .analytics-disclosure {
+  background-color: rgba(255, 252, 246, 0.94);
+}

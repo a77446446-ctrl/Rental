@@ -68,7 +68,17 @@ async function optimizeChatImage(fileBuffer, originalName, detected) {
       extension: 'webp',
       name: baseName + '.webp',
     };
-  } catch (_error) {
+  } catch (err) {
+    // Например, HEIC/HEIF с iPhone без системного декодера libheif — сохраняем исходный валидный файл
+    if (detected.mimeType === 'image/heic' || detected.mimeType === 'image/heif') {
+      return {
+        buffer: fileBuffer,
+        mimeType: detected.mimeType,
+        extension: detected.extension,
+        name: safeAttachmentName(originalName, 'photo.' + detected.extension),
+      };
+    }
+    console.warn('[storage] optimizeChatImage fallback error:', err.message);
     throw mediaValidationError('Не удалось обработать изображение: файл повреждён или имеет слишком большое разрешение');
   }
 }
@@ -127,11 +137,16 @@ function detectMediaFile(fileBuffer, declaredMime = '') {
   throw mediaValidationError('Фактический формат файла не поддерживается');
 }
 
-// Автоматическое создание коллекции media при первом запуске, если её нет
+// Автоматическое создание коллекции media при первом запуске и проверка публичных прав просмотра
 async function ensureMediaCollection() {
   if (!pbAdmin) return;
   try {
-    await pbAdmin.collections.getOne('media');
+    const existing = await pbAdmin.collections.getOne('media');
+    if (existing && existing.viewRule !== '') {
+      try {
+        await pbAdmin.collections.update('media', { viewRule: '', listRule: '' });
+      } catch (_updateErr) {}
+    }
   } catch (err) {
     if (err.status === 404) {
       const fileField = {
@@ -168,9 +183,13 @@ async function uploadFileToPB(fileBuffer, mimeType, extension) {
   formData.append('file', blob, filename);
 
   const record = await pbAdmin.collection('media').create(formData);
+  const rawFile = Array.isArray(record.file) ? record.file[0] : record.file;
+  if (!rawFile) {
+    throw new Error('Хранилище не вернуло имя сохранённого файла');
+  }
   const collection = encodeURIComponent(record.collectionName || 'media');
   const recordId = encodeURIComponent(record.id);
-  const fileField = encodeURIComponent(record.file);
+  const fileField = encodeURIComponent(rawFile);
   const proxiedUrl = `/media/pocketbase/${collection}/${recordId}/${fileField}`;
 
   return {
@@ -232,18 +251,11 @@ async function deleteImages(values) {
 }
 
 async function uploadChatAttachment(fileBuffer, originalName, mimeType) {
-  const allowed = ['image/', 'video/', 'audio/'];
-  let isAllowed = allowed.some((prefix) => mimeType && mimeType.startsWith(prefix));
-  if (!isAllowed && originalName) {
-    const ext = String(originalName).split('.').pop().toLowerCase();
-    if (['mp4', 'mov', 'webm', 'ogg', 'mp3', 'm4a', 'wav', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'].includes(ext)) {
-      isAllowed = true;
-    }
-  }
-  if (!isAllowed) {
-    throw new Error('Можно загрузить только изображение, видео или аудио');
-  }
+  // Определяем реальный формат файла по сигнатуре (байтам), даже если CDN отдал application/octet-stream
   const detected = detectMediaFile(fileBuffer, mimeType);
+  if (!['image', 'video', 'audio'].includes(detected.mediaType)) {
+    throw mediaValidationError('Можно загрузить только изображение, видео или аудио');
+  }
   const prepared = await optimizeChatImage(fileBuffer, originalName, detected);
 
   const result = await uploadFileToPB(prepared.buffer, prepared.mimeType, prepared.extension);

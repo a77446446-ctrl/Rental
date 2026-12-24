@@ -539,10 +539,51 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Индикация открытия/закрытия выпадающего списка выбора объекта
+  const cabinSelectWrap = document.getElementById('cabinSelectWrap');
+  if (cabinSelector && cabinSelectWrap) {
+    cabinSelector.addEventListener('mousedown', () => {
+      cabinSelectWrap.classList.toggle('is-open');
+    });
+    cabinSelector.addEventListener('focus', () => {
+      cabinSelectWrap.classList.add('is-open');
+    });
+    cabinSelector.addEventListener('change', () => {
+      cabinSelectWrap.classList.remove('is-open');
+    });
+    cabinSelector.addEventListener('blur', () => {
+      cabinSelectWrap.classList.remove('is-open');
+    });
+  }
+
   // Управление временем заезда и выезда
   const checkInTimeInput = document.getElementById('checkInTimeInput');
   const checkOutTimeInput = document.getElementById('checkOutTimeInput');
   const saveStayTimesBtn = document.getElementById('saveStayTimesBtn');
+  const stayTimesPanel = document.getElementById('stayTimesPanel');
+  let savedCheckInTime = checkInTimeInput ? checkInTimeInput.value : '16:00';
+  let savedCheckOutTime = checkOutTimeInput ? checkOutTimeInput.value : '14:00';
+
+  function syncStayTimesDirtyState() {
+    const currentIn = (checkInTimeInput ? checkInTimeInput.value : '').trim() || '16:00';
+    const currentOut = (checkOutTimeInput ? checkOutTimeInput.value : '').trim() || '14:00';
+    const isChanged = currentIn !== savedCheckInTime || currentOut !== savedCheckOutTime;
+    if (saveStayTimesBtn) {
+      saveStayTimesBtn.disabled = !isChanged;
+    }
+    if (stayTimesPanel) {
+      stayTimesPanel.classList.toggle('is-pristine', !isChanged);
+    }
+  }
+
+  if (checkInTimeInput) {
+    checkInTimeInput.addEventListener('input', syncStayTimesDirtyState);
+    checkInTimeInput.addEventListener('change', syncStayTimesDirtyState);
+  }
+  if (checkOutTimeInput) {
+    checkOutTimeInput.addEventListener('input', syncStayTimesDirtyState);
+    checkOutTimeInput.addEventListener('change', syncStayTimesDirtyState);
+  }
 
   if (!window.showToast) {
     window.showToast = function (msg, type) {
@@ -568,8 +609,12 @@ document.addEventListener('DOMContentLoaded', () => {
           checkOutTimeInput.value = data.data.checkOutTime;
         }
       }
+      savedCheckInTime = (checkInTimeInput ? checkInTimeInput.value : '').trim() || '16:00';
+      savedCheckOutTime = (checkOutTimeInput ? checkOutTimeInput.value : '').trim() || '14:00';
+      syncStayTimesDirtyState();
     } catch (e) {
       console.error('Ошибка загрузки времени заезда/выезда:', e);
+      syncStayTimesDirtyState();
     }
   }
 
@@ -591,13 +636,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Ошибка при сохранении');
 
+        savedCheckInTime = checkInTime;
+        savedCheckOutTime = checkOutTime;
+        if (typeof window.clearDirty === 'function') window.clearDirty();
         window.showToast('Время заезда и выезда сохранено', 'success');
       } catch (err) {
         console.error(err);
         window.showToast(err.message || 'Ошибка сохранения времени', 'error');
       } finally {
         saveStayTimesBtn.textContent = originalText;
-        saveStayTimesBtn.disabled = false;
+        syncStayTimesDirtyState();
       }
     });
   }

@@ -470,7 +470,7 @@
     if (!document.querySelector('link[href*="/css/holiday-themes.css"]')) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/css/holiday-themes.css?v=20261224-1';
+      link.href = '/css/holiday-themes.css?v=20261224-4';
       document.head.appendChild(link);
     }
     if (window.EcoHolidayThemes) {

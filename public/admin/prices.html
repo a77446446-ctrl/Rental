@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Цены и Промо | Платформа для аренды</title>
+  <title>Цены / Календарь | Платформа для аренды</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#120f0d">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,6 +66,50 @@
     .form-group select { color-scheme: inherit; }
     .form-group select option { background: var(--bg-2); color: var(--cream); }
     .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--gold); }
+
+    .cabin-select-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .cabin-select-wrap select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      padding-right: 42px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .cabin-select-chevron {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%) rotate(0deg);
+      width: 18px;
+      height: 18px;
+      color: var(--gold);
+      pointer-events: none;
+      transition: transform 0.22s ease;
+    }
+    .cabin-select-wrap.is-open .cabin-select-chevron {
+      transform: translateY(-50%) rotate(180deg);
+    }
+
+    .stay-times-panel.is-pristine .stay-times-fields {
+      opacity: 0.62;
+      transition: opacity 0.2s ease;
+    }
+    .stay-times-panel.is-pristine .stay-times-fields:hover,
+    .stay-times-panel.is-pristine .stay-times-fields:focus-within {
+      opacity: 0.95;
+    }
+    #saveStayTimesBtn:disabled {
+      opacity: 0.38 !important;
+      cursor: not-allowed !important;
+      filter: grayscale(0.35);
+      pointer-events: none;
+    }
     
     /* Calendar styles */
     .calendar-header {
@@ -235,26 +279,31 @@
     <aside class="admin-sidebar" id="adminMenu">
       <a href="/admin/bookings.html" class="admin-menu-item">Бронирования</a>
       <a href="/admin/chats.html" class="admin-menu-item">Чаты</a>
-      <a href="/admin/cabins.html" class="admin-menu-item">Управление объектами</a>
-      <a href="/admin/prices.html" class="admin-menu-item active">Цены</a>
       <a href="/admin/crm.html" class="admin-menu-item">CRM (Клиенты)</a>
-      <a href="/admin/analytics.html" class="admin-menu-item">Аналитика</a>
-      <a href="/admin/seo.html" class="admin-menu-item">SEO / Продвижение</a>
+      <a href="/admin/prices.html" class="admin-menu-item active">Цены / Календарь</a>
+      <a href="/admin/cabins.html" class="admin-menu-item">Управление объектами</a>
+      <a href="/admin/settings.html" class="admin-menu-item">Услуги / наполнение</a>
       <a href="/admin/mainpage.html" class="admin-menu-item">Главный экран</a>
       <a href="/admin/chatwidget.html" class="admin-menu-item">Виджет чата / Темы</a>
-      <a href="/admin/settings.html" class="admin-menu-item">Услуги / наполнение</a>
+      <a href="/admin/analytics.html" class="admin-menu-item">Аналитика</a>
+      <a href="/admin/seo.html" class="admin-menu-item">SEO / Продвижение</a>
     </aside>
     
     <main class="admin-content">
       <div class="admin-content-header">
         <div>
-          <h2>Управление ценами</h2>
-          <span style="color: var(--muted);">Календарь цен и акций</span>
+          <h2>Цены / Календарь</h2>
+          <span style="color: var(--muted);">Календарь цен, акций и занятости</span>
         </div>
         <div class="form-group" style="margin: 0; min-width: 260px;">
-          <select id="cabinSelector">
-            <option value="">Загрузка объектов...</option>
-          </select>
+          <div class="cabin-select-wrap" id="cabinSelectWrap">
+            <select id="cabinSelector" aria-label="Выберите объект">
+              <option value="">Загрузка объектов...</option>
+            </select>
+            <svg class="cabin-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
         </div>
       </div>
       
@@ -341,11 +390,11 @@
           </div>
 
           <!-- Время заезда и выезда -->
-          <div class="panel stay-times-panel">
+          <div class="panel stay-times-panel is-pristine" id="stayTimesPanel">
             <h3 style="margin: 0 0 8px 0; font-size: 20px;">Время заезда и выезда</h3>
             <p style="color: var(--muted); font-size: 13px; margin: 0 0 20px 0;">Отображается на сайте в блоке оформления заявки</p>
             
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+            <div class="stay-times-fields" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label for="checkInTimeInput">Время заезда (с)</label>
                 <input type="time" id="checkInTimeInput" value="16:00" style="font-size: 16px; font-weight: 600; text-align: center; height: 44px;">
@@ -357,7 +406,7 @@
             </div>
 
             <div style="display: flex; justify-content: flex-end;">
-              <button class="btn btn-primary" id="saveStayTimesBtn" type="button" style="min-height: 42px; padding: 0 20px; font-size: 13px; border-radius: 10px;">Сохранить время</button>
+              <button class="btn btn-primary" id="saveStayTimesBtn" type="button" disabled style="min-height: 42px; padding: 0 20px; font-size: 13px; border-radius: 10px;">Сохранить время</button>
             </div>
           </div>
         </div>
@@ -366,7 +415,7 @@
   </div>
   
   <script src="/js/api.js?v=20261113-themes5"></script>
-  <script src="/js/admin-prices.js?v=20261115-calendar"></script>
+  <script src="/js/admin-prices.js?v=20261224-4"></script>
   <script src="/js/pwa.js?v=20261113-themes5"></script>
   <script src="/js/admin-mobile.js?v=20261113-themes5"></script>
 </body>

@@ -8,6 +8,7 @@
 const express = require('express');
 const { Readable, pipeline } = require('stream');
 const { config } = require('../config/env');
+const { pbAdmin, ensureAdminAuth } = require('../config/pocketbase');
 
 const router = express.Router();
 const PB_STORAGE_PREFIX = '/api/files/';
@@ -72,11 +73,25 @@ async function handlePocketbaseProxy(relativePath, req, res) {
   });
 
   try {
-    const upstream = await fetch(upstreamUrl, {
+    let upstream = await fetch(upstreamUrl, {
       method: req.method === 'HEAD' ? 'HEAD' : 'GET',
       headers: requestHeaders,
       redirect: 'follow',
     });
+
+    // Если в PocketBase коллекция media закрыта для анонимов (403/404), повторяем запрос с токеном админа
+    if ((upstream.status === 403 || upstream.status === 404) && pbAdmin) {
+      try {
+        await ensureAdminAuth();
+        if (pbAdmin.authStore && pbAdmin.authStore.token) {
+          upstream = await fetch(upstreamUrl, {
+            method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+            headers: { ...requestHeaders, Authorization: pbAdmin.authStore.token },
+            redirect: 'follow',
+          });
+        }
+      } catch (_authErr) {}
+    }
 
     res.status(upstream.status);
     [

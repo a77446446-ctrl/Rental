@@ -205,22 +205,21 @@ router.get('/max-media', async (req, res) => {
       return res.status(400).send('Некорректный URL');
     }
 
-    const headers = {};
-    if (config.maxBotToken && rawUrl.includes('max.ru')) {
-      headers['Authorization'] = config.maxBotToken;
-    }
-
-    let response = await fetch(rawUrl, { headers });
-    if (!response.ok && headers['Authorization']) {
-      response = await fetch(rawUrl);
+    let response = await fetch(rawUrl, { redirect: 'follow' });
+    let contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    if ((!response.ok || contentType.includes('text/html')) && config.maxBotToken) {
+      response = await fetch(rawUrl, {
+        headers: { 'Authorization': config.maxBotToken },
+        redirect: 'follow',
+      });
+      contentType = String(response.headers.get('content-type') || '').toLowerCase();
     }
 
     if (!response.ok) {
       return res.status(response.status).send('Ошибка загрузки файла');
     }
 
-    const contentType = response.headers.get('content-type') || 'image/jpeg';
-    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Type', contentType || 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=86400');
 
     const arrayBuffer = await response.arrayBuffer();

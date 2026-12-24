@@ -4,7 +4,7 @@ const sharp = require('sharp');
 const { formatDateRu } = require('../utils/dateFormat');
 
 const MAX_TIMEOUT_MS = 12000;
-const RETRY_DELAYS_MS = [0, 1000, 3000];
+const RETRY_DELAYS_MS = [0, 1000, 2000, 3000, 4000];
 const processedMaxUpdateIds = new Set();
 const MAX_API_URLS = ['https://platform-api2.max.ru', 'https://platform-api.max.ru'];
 
@@ -162,7 +162,10 @@ function isTrustedMaxMediaUrl(rawUrl) {
     const url = new URL(rawUrl);
     const apiHost = new URL(config.maxApiUrl).hostname.toLowerCase();
     const hostname = url.hostname.toLowerCase();
-    const trustedCdnSuffixes = ['.max.ru', '.oneme.ru', '.okcdn.ru', '.mycdn.me'];
+    const trustedCdnSuffixes = [
+      '.max.ru', '.oneme.ru', '.okcdn.ru', '.mycdn.me',
+      '.userapi.com', '.vkuserphoto.ru', '.vkuservideo.net', '.vk.me'
+    ];
     return ['http:', 'https:'].includes(url.protocol)
       && (
         hostname === apiHost
@@ -425,15 +428,30 @@ async function uploadAttachmentToMax(attachment) {
     : 'file';
   let rawUrl = String(attachment.url || '');
   let sourceUrl;
+  let isPocketbaseLocal = false;
   if (rawUrl.startsWith('/media/pocketbase/')) {
     const rest = rawUrl.slice('/media/pocketbase/'.length);
     sourceUrl = new URL('/api/files/' + rest, config.pocketbaseUrl || 'http://127.0.0.1:8090');
+    isPocketbaseLocal = true;
   } else if (rawUrl.startsWith('/api/files/')) {
     sourceUrl = new URL(rawUrl, config.pocketbaseUrl || 'http://127.0.0.1:8090');
+    isPocketbaseLocal = true;
   } else {
     sourceUrl = new URL(rawUrl, config.baseUrl || 'http://127.0.0.1:3000');
   }
-  const sourceResponse = await fetch(sourceUrl, { signal: getAbortSignal() });
+  let sourceResponse = await fetch(sourceUrl, { signal: getAbortSignal() });
+  if (!sourceResponse.ok && isPocketbaseLocal) {
+    try {
+      const { pbAdmin, ensureAdminAuth } = require('../config/pocketbase');
+      await ensureAdminAuth();
+      if (pbAdmin && pbAdmin.authStore && pbAdmin.authStore.token) {
+        sourceResponse = await fetch(sourceUrl, {
+          headers: { Authorization: pbAdmin.authStore.token },
+          signal: getAbortSignal(),
+        });
+      }
+    } catch (_authErr) {}
+  }
   if (!sourceResponse.ok) {
     throw new Error(`Не удалось получить вложение для MAX: HTTP ${sourceResponse.status}`);
   }
@@ -556,23 +574,34 @@ async function uploadMaxAttachment(maxAttachment) {
 
   try {
     const storageService = require('./storage.service');
-    let response = await fetch(resolvedUrl, {
-      headers: { 'Authorization': config.maxBotToken }, signal: getAbortSignal(),
-    });
-    if (!response.ok) response = await fetch(resolvedUrl, { signal: getAbortSignal() });
+    // Сначала пробуем скачать напрямую без Authorization (подписанные CDN-ссылки MAX часто отвергают лишний заголовок)
+    let response = await fetch(resolvedUrl, { signal: getAbortSignal(), redirect: 'follow' });
+    let contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    if ((!response.ok || contentType.includes('text/html')) && config.maxBotToken) {
+      response = await fetch(resolvedUrl, {
+        headers: { 'Authorization': config.maxBotToken },
+        signal: getAbortSignal(),
+        redirect: 'follow',
+      });
+      contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    }
 
-    if (response.ok) {
+    if (response.ok && !contentType.includes('text/html')) {
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      const mimeType = response.headers.get('content-type') || (maxAttachment.mediaType === 'video' ? 'video/mp4' : 'image/jpeg');
-
-      const uploaded = await storageService.uploadChatAttachment(buffer, resolvedAttachment.name || (resolvedAttachment.mediaType === 'video' ? 'video.mp4' : 'photo.jpg'), mimeType);
-      return {
-        kind: 'attachment',
-        mediaType: uploaded.mediaType || resolvedAttachment.mediaType || 'image',
-        url: uploaded.url,
-        name: resolvedAttachment.name || 'file'
-      };
+      if (buffer.length >= 12) {
+        const mimeType = contentType || (resolvedAttachment.mediaType === 'video' ? 'video/mp4' : 'image/jpeg');
+        const fallbackName = resolvedAttachment.mediaType === 'video'
+          ? 'video.mp4'
+          : (resolvedAttachment.mediaType === 'audio' ? 'audio.ogg' : 'photo.jpg');
+        const uploaded = await storageService.uploadChatAttachment(buffer, resolvedAttachment.name || fallbackName, mimeType);
+        return {
+          kind: 'attachment',
+          mediaType: uploaded.mediaType || resolvedAttachment.mediaType || 'image',
+          url: uploaded.url,
+          name: uploaded.name || resolvedAttachment.name || fallbackName
+        };
+      }
     }
   } catch (err) {
     console.warn('[MAX] Попытка скачивания напрямую сбоила, включается прокси:', err.message);
@@ -608,11 +637,24 @@ async function notifyAdminAttachment(token, attachment, guestName = null) {
   try {
     const maxAttachment = await uploadAttachmentToMax(attachment);
     await wait(attachment.mediaType === 'image' ? 800 : 1200);
-    return await callMaxApi('sendMessage', {
+    const delivered = await callMaxApi('sendMessage', {
       chat_id: config.maxChatId, text: caption, attachments: [maxAttachment],
     });
+    if (delivered) return true;
   } catch (error) {
     console.error('[MAX] Не удалось передать вложение администратору:', error.message);
+  }
+
+  // Резервная отправка: если MAX не принял файл напрямую, отправляем публичную ссылку, чтобы админ увидел фото
+  try {
+    let baseOrigin = config.baseUrl || 'http://localhost:3000';
+    if (!/^https?:\/\//i.test(baseOrigin)) baseOrigin = 'https://' + baseOrigin;
+    const publicLink = new URL(String(attachment.url || ''), baseOrigin).href;
+    return await callMaxApi('sendMessage', {
+      chat_id: config.maxChatId,
+      text: `${caption}\n\n🔗 Открыть ${label.toLowerCase()}: ${publicLink}`,
+    });
+  } catch (_fallbackErr) {
     return false;
   }
 }
