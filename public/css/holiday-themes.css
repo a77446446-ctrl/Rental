@@ -468,15 +468,16 @@ body.subtheme-new-year .holiday-particles-layer {
   filter: drop-shadow(0 2px 2px rgb(32 45 62 / 44%));
 }
 
-/* В панели управления сезонные частицы падают строго за блоками, не перекрывая контент и кнопки. */
+/* В панели управления сезонные частицы падают строго за блоками, не перекрывая контент и кнопки.
+   НЕ создаём stacking context на .admin-layout и не трогаем position/z-index у .admin-sidebar,
+   чтобы выезжающее мобильное меню всегда оставалось поверх затемнения и контента. */
 body:has(.admin-layout) .holiday-particles-layer {
   z-index: 0 !important;
 }
-body:has(.admin-layout) .admin-layout {
+body:has(.admin-layout) .admin-content {
   position: relative;
-  z-index: 2;
+  z-index: 1;
 }
-body:has(.admin-layout) .admin-sidebar,
 body:has(.admin-layout) .panel,
 body:has(.admin-layout) .chat-list,
 body:has(.admin-layout) .chat-thread,
@@ -489,7 +490,6 @@ body:has(.admin-layout) .analytics-disclosure {
   z-index: 2;
   background-color: rgba(18, 15, 13, 0.92);
 }
-body.theme-light:has(.admin-layout) .admin-sidebar,
 body.theme-light:has(.admin-layout) .panel,
 body.theme-light:has(.admin-layout) .chat-list,
 body.theme-light:has(.admin-layout) .chat-thread,
