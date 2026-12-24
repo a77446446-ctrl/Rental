@@ -229,11 +229,6 @@ html body .chat-widget.chat-widget[data-state="open"] .chat-body { display: flex
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html body .chat-widget.chat-widget[data-state="closed"] #chat-toggle .chat-ring-label,
-  html body .chat-widget.chat-widget[data-state="open"] { animation: none !important; }
-}
-
 /* Текст, иконка и цветной круг используют единый центр FAB. */
 html body .chat-widget.chat-widget[data-state="closed"] {
   --chat-ring-offset: -34px;
@@ -329,22 +324,32 @@ html body .chat-widget.chat-widget[data-state="closed"] #chat-toggle .chat-glyph
   50% { transform: translate(-50%, -50%) scale(1.12); }
 }
 @keyframes eco-mobile-chat-ring-orbit {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from { transform: rotate(0deg) translateZ(0); }
+  to { transform: rotate(360deg) translateZ(0); }
 }
 @media (max-width: 760px) {
   html body .chat-widget.chat-widget[data-state="closed"] {
     --chat-ring-offset: -31px;
   }
   html body .chat-widget.chat-widget[data-state="closed"] #chat-toggle .chat-ring-label {
-    animation: eco-mobile-chat-ring-orbit 18s linear infinite running !important;
-    backface-visibility: visible;
-    will-change: auto;
+    animation: eco-mobile-chat-ring-orbit 16s linear infinite running !important;
+    transform-origin: 50% 50% !important;
+    will-change: transform;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  html body .chat-widget.chat-widget[data-state="closed"] #chat-toggle .chat-ring-label,
-  html body .chat-widget.chat-widget[data-state="closed"] #chat-toggle .chat-glyph {
-    animation: none !important;
+  /* Плавный скролл на телефонах без тяжёлого размытия и перерасчёта карточек */
+  .house-card,
+  .calendar-card,
+  .checkout-card,
+  .feature-panel,
+  .review,
+  .cta-card {
+    contain: layout style;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .house-grid {
+    -webkit-overflow-scrolling: touch;
   }
 }

@@ -662,6 +662,14 @@
       var mainImageUrl = mainImg && mainImg.url
         ? (window.EcoMedia ? window.EcoMedia.url(mainImg.url) : mainImg.url)
         : '';
+      if (mainImageUrl) {
+        var preloadImg = document.createElement('img');
+        preloadImg.decoding = 'async';
+        preloadImg.src = mainImageUrl;
+        if (typeof preloadImg.decode === 'function') {
+          preloadImg.decode().catch(function () {});
+        }
+      }
       var imageStyle = mainImageUrl ? '--img: url(' + encodeURI(String(mainImageUrl)).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + ');' : '';
 
       var article = document.createElement('article');

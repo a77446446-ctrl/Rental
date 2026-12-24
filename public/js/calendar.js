@@ -74,10 +74,96 @@
     });
   }
 
+  var hintModalTimer = null;
+
+  function hideSelectHouseHintModal() {
+    if (hintModalTimer) {
+      clearTimeout(hintModalTimer);
+      hintModalTimer = null;
+    }
+    if (typeof document === 'undefined') return;
+    var existing = document.getElementById('select-house-hint-modal');
+    if (existing) {
+      existing.style.opacity = '0';
+      existing.style.transform = 'translate(-50%, -8px)';
+      setTimeout(function () {
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+      }, 200);
+    }
+  }
+
+  function showSelectHouseHintModal() {
+    if (typeof document === 'undefined' || !document.body) return;
+    var old = document.getElementById('select-house-hint-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (hintModalTimer) {
+      clearTimeout(hintModalTimer);
+      hintModalTimer = null;
+    }
+
+    var header = document.querySelector('.header, .cabin-header');
+    var headerBottom = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+    var topOffset = headerBottom + (window.innerWidth <= 760 ? 10 : 14);
+    var isLight = document.body.classList.contains('theme-light');
+
+    var modal = document.createElement('div');
+    modal.id = 'select-house-hint-modal';
+    modal.setAttribute('role', 'status');
+    modal.setAttribute('aria-live', 'polite');
+    modal.style.cssText =
+      'position:fixed;left:50%;top:' + topOffset + 'px;transform:translate(-50%,-8px);z-index:9999;' +
+      'display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:14px;max-width:calc(100vw - 32px);' +
+      'background:' + (isLight ? 'rgba(255,252,245,0.96)' : 'rgba(24,20,17,0.95)') + ';' +
+      'color:' + (isLight ? '#231f1a' : '#f4ece1') + ';' +
+      'border:1px solid rgba(201,173,115,0.55);' +
+      'box-shadow:0 12px 32px rgba(0,0,0,0.38);backdrop-filter:blur(12px);' +
+      'font-size:14px;font-weight:600;line-height:1.3;opacity:0;transition:opacity .22s ease,transform .22s ease;';
+
+    modal.innerHTML =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9ad73" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;" aria-hidden="true">' +
+        '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' +
+        '<polyline points="9 22 9 12 15 12 15 22"/>' +
+      '</svg>' +
+      '<span>Выберите сначала дом</span>' +
+      '<button type="button" aria-label="Закрыть подсказку" style="background:none;border:0;color:inherit;opacity:.65;cursor:pointer;padding:2px 4px;margin-left:4px;font-size:18px;line-height:1;">×</button>';
+
+    var closeBtn = modal.querySelector('button');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', hideSelectHouseHintModal);
+    }
+
+    document.body.appendChild(modal);
+    requestAnimationFrame(function () {
+      modal.style.opacity = '1';
+      modal.style.transform = 'translate(-50%,0)';
+    });
+
+    hintModalTimer = setTimeout(hideSelectHouseHintModal, 4200);
+  }
+
+  function scrollToHousesSection() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    var housesSection = document.getElementById('houses') || document.getElementById('cabins');
+    if (!housesSection) return;
+
+    var heading = housesSection.querySelector('.section-heading') || housesSection;
+    var header = document.querySelector('.header, .cabin-header');
+    var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    var extraGap = window.innerWidth <= 760 ? 12 : 18;
+    var targetTop = (window.scrollY || window.pageYOffset || 0) + heading.getBoundingClientRect().top - headerBottom - extraGap;
+
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: Math.max(0, Math.round(targetTop)), behavior: 'smooth' });
+    } else if (typeof housesSection.scrollIntoView === 'function') {
+      housesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   /**
    * Устанавливает домик и загружает данные доступности.
    */
   EcoCalendar.prototype.setCabin = async function (cabinId, cabinName, basePrice) {
+    if (cabinId) hideSelectHouseHintModal();
     this.cabinId = cabinId;
     this.cabinName = cabinName || '';
     this.basePrice = basePrice || 0;
@@ -197,15 +283,8 @@
     if (this.availabilityLoading || this.availabilityError) return;
 
     if (!this.cabinId && typeof document !== 'undefined') {
-      if (typeof window !== 'undefined' && window.showToast) {
-        window.showToast('Пожалуйста, выберите дом', 'error');
-      } else if (typeof alert === 'function') {
-        alert('Пожалуйста, выберите дом');
-      }
-      var cabinsSection = document.getElementById('cabins');
-      if (cabinsSection) {
-        cabinsSection.scrollIntoView({ behavior: 'smooth' });
-      }
+      scrollToHousesSection();
+      showSelectHouseHintModal();
       return;
     }
 

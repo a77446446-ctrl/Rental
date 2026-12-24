@@ -285,8 +285,8 @@
 
     function targetCount(w) {
       var mobile = w <= 760;
-      var base = winter ? (mobile ? 26 : 42) : (mobile ? 10 : 18);
-      return reduced ? Math.max(8, Math.round(base * 0.58)) : base;
+      var base = winter ? (mobile ? 20 : 40) : (mobile ? 9 : 16);
+      return reduced ? Math.max(8, Math.round(base * 0.6)) : base;
     }
 
     function pickX(w) {
@@ -323,7 +323,8 @@
     function resize() {
       var w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 360);
       var h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 640);
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // На телефонах используем dpr=1, чтобы снежинки рисовались мгновенно без нагрузки на GPU при скролле
+      var dpr = w <= 760 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       state.width = w;
       state.height = h;
       state.dpr = dpr;
