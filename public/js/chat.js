@@ -164,13 +164,77 @@
     }).join('') + '</span>';
   }
 
+  var ringSpinRafId = 0;
+  var ringSpinAngle = 0;
+  var ringSpinLastTime = 0;
+  var ringVisibilityBound = false;
+
+  function stopChatRingSpin() {
+    if (ringSpinRafId && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(ringSpinRafId);
+    }
+    ringSpinRafId = 0;
+    ringSpinLastTime = 0;
+  }
+
+  function startChatRingSpin() {
+    stopChatRingSpin();
+    if (isChatOpen() || document.hidden || typeof window.requestAnimationFrame !== 'function') return;
+    var ring = els.toggle && els.toggle.querySelector('.chat-ring-label');
+    if (!ring) return;
+
+    ring.style.setProperty('animation', 'none', 'important');
+    ring.style.setProperty('transform-origin', '50% 50%', 'important');
+
+    var speedDegPerSec = 22;
+    try {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        speedDegPerSec = 14;
+      }
+    } catch (_e) {}
+
+    function tick(now) {
+      if (isChatOpen() || document.hidden) {
+        stopChatRingSpin();
+        return;
+      }
+      var currentRing = els.toggle && els.toggle.querySelector('.chat-ring-label');
+      if (!currentRing) {
+        stopChatRingSpin();
+        return;
+      }
+      if (!ringSpinLastTime) ringSpinLastTime = now;
+      var dt = Math.min(0.05, Math.max(0.001, (now - ringSpinLastTime) / 1000));
+      ringSpinLastTime = now;
+
+      ringSpinAngle = (ringSpinAngle + speedDegPerSec * dt) % 360;
+      currentRing.style.setProperty('transform', 'rotate(' + ringSpinAngle.toFixed(2) + 'deg) translateZ(0)', 'important');
+      ringSpinRafId = window.requestAnimationFrame(tick);
+    }
+
+    if (!ringVisibilityBound) {
+      ringVisibilityBound = true;
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          stopChatRingSpin();
+        } else if (!isChatOpen()) {
+          startChatRingSpin();
+        }
+      });
+    }
+
+    ringSpinRafId = window.requestAnimationFrame(tick);
+  }
+
   function syncToggleIcon(isOpen) {
     if (!els.toggle) return;
     if (isOpen) {
+      stopChatRingSpin();
       els.toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>';
     } else {
       var ringHtml = buildChatRingLabel(chatRingText);
       els.toggle.innerHTML = ringHtml + '<span class="chat-glyph" aria-hidden="true"></span>';
+      startChatRingSpin();
     }
     els.toggle.setAttribute('aria-label', isOpen ? 'Свернуть чат' : 'Открыть чат');
   }
