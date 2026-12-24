@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let conversations = [];
   const isMobileChat = () => window.matchMedia('(max-width: 760px)').matches;
+  let lastMobileMode = isMobileChat();
 
   function closeMobileThread() {
     if (chatThread && chatShell && chatThread.parentElement !== chatShell) chatShell.appendChild(chatThread);
@@ -485,7 +486,11 @@ document.addEventListener('DOMContentLoaded', () => {
   loadConversations();
 
   window.addEventListener('resize', () => {
-    if (!isMobileChat()) {
+    const mobileNow = isMobileChat();
+    if (mobileNow === lastMobileMode) return;
+    lastMobileMode = mobileNow;
+
+    if (!mobileNow) {
       closeMobileThread();
       if (chatThread && chatShell) chatShell.appendChild(chatThread);
     } else {
@@ -511,7 +516,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // Если есть изменения — обновляем список чатов
       if (newHash !== oldHash) {
         conversations = newConversations;
-        renderConversationList();
+        const isTyping = document.activeElement === replyInput;
+        if (!(isMobileChat() && isTyping)) {
+          renderConversationList();
+        }
 
         // Если открыт конкретный диалог и в нём появились новые сообщения — обновляем его
         if (selectedToken) {

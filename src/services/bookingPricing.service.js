@@ -49,7 +49,8 @@ async function calculateBookingTotal({ cabinId, checkIn, checkOut, guestsCount, 
     if (special && special.promo_description === 'CLOSED') {
       throw new Error(`Дата ${date} закрыта для бронирования`);
     }
-    rentPrice += Number(special ? special.custom_price : cabin.base_price);
+    const hasCustomPrice = Boolean(special && Number(special.custom_price) > 0);
+    rentPrice += Number(hasCustomPrice ? special.custom_price : cabin.base_price);
   }
 
   const allServices = await dataStore.get('extra_services', 'extra_services.json', []);

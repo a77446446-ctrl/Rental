@@ -48,4 +48,36 @@ const chatUploadLimiter = rateLimit({
   skip: skipLocalRequests,
 });
 
-module.exports = { authLimiter, chatUploadLimiter };
+/**
+ * Защита от спама заявками на бронирование.
+ * 15 заявок за 15 минут с одного IP.
+ */
+const bookingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Слишком много заявок за короткое время. Попробуйте через несколько минут.',
+  },
+  skip: skipLocalRequests,
+});
+
+/**
+ * Защита от флуда сообщениями в чат.
+ * 60 сообщений за 10 минут с одного IP.
+ */
+const chatMessageLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Слишком много сообщений подряд. Подождите немного.',
+  },
+  skip: skipLocalRequests,
+});
+
+module.exports = { authLimiter, chatUploadLimiter, bookingLimiter, chatMessageLimiter };

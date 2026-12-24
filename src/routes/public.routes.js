@@ -22,6 +22,7 @@ const { getSiteBrand } = require('../services/siteBrand.service');
 const { normalizeBookingRecord } = require('../utils/bookingRecord');
 const { normalizePriceRecord } = require('../utils/priceRecord');
 const { validateRecordId } = require('../utils/validation');
+const { bookingLimiter } = require('../middleware/rateLimit');
 const { buildPocketbaseMediaUrl, toSameOriginMediaPath } = require('./media.routes');
 
 const publicRoot = path.join(__dirname, '../../public');
@@ -697,7 +698,7 @@ router.get('/cabin-tags', async (_req, res) => {
  * POST /api/bookings
  * Создать бронирование
  */
-router.post('/bookings', async (req, res) => {
+router.post('/bookings', bookingLimiter, async (req, res) => {
   try {
     const { cabin_id, check_in, check_out, guest_name, guest_phone, guest_telegram, comment, extras, guests_count, chat_token } = req.body;
     

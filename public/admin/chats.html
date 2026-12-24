@@ -159,7 +159,7 @@
               <h3>Диалоги</h3>
               <span id="chatListMeta">Загрузка...</span>
             </div>
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" data-dirty-ignore>
               <input type="text" id="chatNameFilter" placeholder="Поиск по имени..." style="background: rgba(var(--cream-rgb), 0.05); border: 1px solid var(--line); color: var(--cream); padding: 6px 10px; border-radius: 6px; font-size: 13px; width: 140px;">
               <input type="date" id="chatDateFilter" style="background: rgba(var(--cream-rgb), 0.05); border: 1px solid var(--line); color: var(--cream); padding: 6px 10px; border-radius: 6px; font-size: 13px; ">
               <button class="btn btn-ghost" id="clearChatFilterBtn" style="padding: 4px 8px; min-height: 28px; font-size: 12px; display: none;">Все</button>
@@ -178,7 +178,7 @@
           <div id="messagesBox" class="messages-box">
             <div class="empty-state">Пока не выбран ни один чат</div>
           </div>
-          <form id="replyForm" class="reply-form">
+          <form id="replyForm" class="reply-form" data-dirty-ignore>
             <input type="file" id="adminChatFileInput" accept="image/*,video/*,audio/*" hidden>
             <button id="adminChatAttachBtn" type="button" class="admin-chat-attach" title="Прикрепить файл" disabled>＋</button>
             <textarea id="replyInput" placeholder="Ответить гостю..." disabled></textarea>
@@ -190,7 +190,7 @@
   </div>
 
   <script src="/js/api.js?v=20261113-themes5"></script>
-  <script src="/js/admin-chats.js?v=20261115-brand"></script>
+  <script src="/js/admin-chats.js?v=20261223-focusfix"></script>
   <script src="/js/pwa.js?v=20261113-themes5"></script>
   <script src="/js/admin-mobile.js?v=20261113-themes5"></script>
 </body>

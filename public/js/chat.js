@@ -6,14 +6,13 @@
   'use strict';
 
   let chatToken = localStorage.getItem('eco_chat_token');
-  let supabaseClient = null;
-  let chatChannel = null;
   let scrollTimer = null;
   let chatState = 'closed';
   let viewportFrame = null;
   let lastViewportHeight = 0;
   let lastViewportTop = 0;
   let chatRingText = 'Связаться с нами';
+  let pollTimer = null;
 
   const els = {
     widget: document.getElementById('chat-widget'),
@@ -226,10 +225,12 @@
       clearUnread();
       scheduleViewportSync();
       scrollToBottom();
+      scheduleNextPoll();
       if (window.innerWidth > 768) els.input.focus();
     } else {
       localStorage.removeItem('chat_force_open');
       applyViewportSync();
+      scheduleNextPoll();
     }
   }
 
@@ -346,6 +347,7 @@
     }
 
     els.messages.appendChild(div);
+    return div;
   }
 
   function scrollToBottom() {
@@ -393,49 +395,21 @@
   }
 
   /**
-   * Подписка на Supabase Realtime
-   */
-  function setupRealtime() {
-    if (!supabaseClient) return;
-
-    chatChannel = supabaseClient.channel('public:chat_logs')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chat_logs',
-          filter: 'guest_id=eq.' + chatToken
-        },
-        (payload) => {
-          const newMsg = payload.new;
-          // Если сообщение от админа, показываем его (свои мы добавляем локально сразу)
-          if (newMsg.sender_type === 'admin') {
-            realtimeWorking = true; // Realtime работает — polling не нужен
-            renderMessage(newMsg);
-            scrollToBottom();
-            lastKnownCount = els.messages.children.length;
-            
-            // Если чат закрыт, увеличиваем бейдж и показываем плашку
-            if (isChatOpen() === false) {
-              updateUnreadBadge(unreadCount + 1);
-              showAdminReplyNotification();
-            }
-          }
-        }
-      )
-      .subscribe();
-  }
-
-  /**
-   * Polling-фоллбэк: если Realtime не работает, опрашиваем сервер каждые 5 секунд
+   * Опрос новых сообщений: каждые 5 секунд при открытом чате, каждые 15 секунд при свёрнутом.
    */
   let lastKnownCount = 0;
-  let realtimeWorking = false;
+
+  function scheduleNextPoll() {
+    clearTimeout(pollTimer);
+    const delay = isChatOpen() ? 5000 : 15000;
+    pollTimer = setTimeout(async () => {
+      await pollForNewMessages();
+      scheduleNextPoll();
+    }, delay);
+  }
 
   async function pollForNewMessages() {
-    // Если Realtime уже доказал свою работоспособность — не тратим трафик на polling
-    if (realtimeWorking || document.hidden) return;
+    if (document.hidden) return;
     
     try {
       const res = await fetch('/api/chat/messages/' + chatToken);
@@ -461,7 +435,7 @@
     }
   }
 
-  setInterval(pollForNewMessages, 15000);
+  scheduleNextPoll();
 
   /**
    * Отправка сообщения
@@ -474,11 +448,11 @@
     els.input.value = '';
     
     // Оптимистичный рендер
-    renderMessage({ sender_type: 'guest', message: text });
+    const renderedEl = renderMessage({ sender_type: 'guest', message: text });
     scrollToBottom();
 
     try {
-      await fetch('/api/chat/messages', {
+      const res = await fetch('/api/chat/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -486,9 +460,18 @@
           message: text
         })
       });
-    } catch (e) {
-      console.error('[Chat] Ошибка отправки:', e);
-      if (window.showToast) window.showToast('Ошибка при отправке сообщения', 'error');
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Ошибка при отправке сообщения');
+      }
+      lastKnownCount += 1;
+    } catch (err) {
+      console.error('[Chat] Ошибка отправки:', err);
+      if (renderedEl) {
+        renderedEl.style.opacity = '0.6';
+        renderedEl.title = 'Не доставлено';
+      }
+      if (window.showToast) window.showToast(err.message || 'Ошибка при отправке сообщения', 'error');
     }
   }
 
@@ -537,6 +520,7 @@
       // Убираем временное сообщение и показываем настоящее
       if (loadingDiv.parentNode) loadingDiv.parentNode.removeChild(loadingDiv);
       renderMessage(json.data);
+      lastKnownCount += 1;
       scrollToBottom();
     } catch (e) {
       console.error('[Chat] Ошибка загрузки файла:', e);

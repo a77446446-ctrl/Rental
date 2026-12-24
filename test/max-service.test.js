@@ -31,12 +31,15 @@ test('MAX отправляет даты бронирования в россий
       guestName: 'Тест',
       guestPhone: '+70000000000',
       guestTelegram: '',
+      extrasSnapshot: [{ name: 'Баня', price: 3000 }],
       comment: 'Нужен поздний заезд',
     });
 
     assert.equal(delivered, true);
     assert.match(sentPayload.text, /Даты: 29\.08\.2026 — 30\.08\.2026/);
     assert.doesNotMatch(sentPayload.text, /2026-08-29/);
+    assert.match(sentPayload.text, /Доплаты:/);
+    assert.doesNotMatch(sentPayload.text, /<b>/);
     assert.match(sentPayload.text, /Комментарий: Нужен поздний заезд/);
     assert.match(sentPayload.text, /Открыть заявку в админке: https:\/\/eco-gorniy\.ru\/admin\/bookings\.html/);
   } finally {

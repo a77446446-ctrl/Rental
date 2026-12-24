@@ -6,7 +6,7 @@ const maxService = require('../services/max.service');
 const { config } = require('../config/env');
 const storageService = require('../services/storage.service');
 const { cleanText, validateUuid } = require('../utils/validation');
-const { chatUploadLimiter } = require('../middleware/rateLimit');
+const { chatUploadLimiter, chatMessageLimiter } = require('../middleware/rateLimit');
 
 const CHAT_FILE_LIMIT = 50 * 1024 * 1024;
 const CHAT_MIME_PREFIXES = ['image/', 'video/', 'audio/'];
@@ -71,7 +71,7 @@ router.get('/messages/:token', async (req, res) => {
  * POST /api/chat/messages
  * Отправка сообщения от гостя
  */
-router.post('/messages', async (req, res) => {
+router.post('/messages', chatMessageLimiter, async (req, res) => {
   try {
     const { token, message } = req.body;
 

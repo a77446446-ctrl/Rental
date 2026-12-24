@@ -273,7 +273,7 @@ async function sendBookingNotification(bookingData) {
     }
     let extrasText = '';
     if (Array.isArray(extrasSnapshot) && extrasSnapshot.length > 0) {
-      extrasText = '\n<b>Доплаты:</b>\n' + extrasSnapshot.map(e => `- ${e.name}: ${e.price} ₽`).join('\n');
+      extrasText = '\nДоплаты:\n' + extrasSnapshot.map(e => `- ${e.name}: ${e.price} ₽`).join('\n');
     }
 
   const text = `
@@ -425,7 +425,10 @@ async function uploadAttachmentToMax(attachment) {
     : 'file';
   let rawUrl = String(attachment.url || '');
   let sourceUrl;
-  if (rawUrl.startsWith('/api/files/')) {
+  if (rawUrl.startsWith('/media/pocketbase/')) {
+    const rest = rawUrl.slice('/media/pocketbase/'.length);
+    sourceUrl = new URL('/api/files/' + rest, config.pocketbaseUrl || 'http://127.0.0.1:8090');
+  } else if (rawUrl.startsWith('/api/files/')) {
     sourceUrl = new URL(rawUrl, config.pocketbaseUrl || 'http://127.0.0.1:8090');
   } else {
     sourceUrl = new URL(rawUrl, config.baseUrl || 'http://127.0.0.1:3000');
@@ -633,14 +636,22 @@ async function handleMaxWebhook(payload, saveMessageFn) {
 
   const msg = payload.message || payload.data || payload;
   const textRaw = msg.text || msg.body?.text || msg.caption || '';
-  const senderId = msg.sender?.user_id || msg.sender?.id || msg.chat_id || msg.user_id;
+  const senderId = msg.sender?.user_id || msg.sender?.id || msg.user_id;
+  const recipientChatId = msg.recipient?.chat_id || msg.recipient?.user_id || msg.chat_id;
 
   // Если кто-то пишет боту команду /id или "айди", бот автоматически сообщает его MAX ID
-  if (/^\/?(id|айди|myid)$/i.test(textRaw.trim()) && senderId) {
+  if (/^\/?(id|айди|myid)$/i.test(textRaw.trim()) && (senderId || recipientChatId)) {
     await callMaxApi('sendMessage', {
-      user_id: senderId,
-      text: `👤 Ваш MAX ID: ${senderId}\n\nУкажите это значение в переменной MAX_CHAT_ID.`
+      user_id: senderId || recipientChatId,
+      text: `👤 Ваш MAX ID: ${senderId || recipientChatId}\n\nУкажите это значение в переменной MAX_CHAT_ID.`
     });
+    return;
+  }
+
+  // Проверяем, что ответ пришёл из настроенного админского чата/аккаунта MAX
+  const expectedChatId = String(config.maxChatId || '').trim();
+  const observedIds = [senderId, recipientChatId].filter((id) => id !== undefined && id !== null && String(id).trim() !== '').map(String);
+  if (expectedChatId && observedIds.length > 0 && !observedIds.includes(expectedChatId)) {
     return;
   }
 
@@ -676,10 +687,11 @@ async function handleMaxWebhook(payload, saveMessageFn) {
 /**
  * Запускает Long Polling для МАКС бота (полезно для локальной разработки)
  */
-async function fetchMaxUpdates() {
+async function fetchMaxUpdates(marker = null) {
+  const query = marker !== null && marker !== undefined ? `?marker=${encodeURIComponent(marker)}` : '';
   for (const baseUrl of maxApiBaseCandidates()) {
     try {
-      const response = await fetch(`${baseUrl}/updates`, {
+      const response = await fetch(`${baseUrl}/updates${query}`, {
         headers: { 'Authorization': config.maxBotToken },
         signal: getAbortSignal(),
       });
@@ -692,25 +704,36 @@ async function fetchMaxUpdates() {
 }
 
 let maxPollingStarted = false;
+let maxPollingMarker = null;
 function startMaxPolling(saveMessageFn) {
   if (!config.maxBotToken) return;
   if (maxPollingStarted) return;
   maxPollingStarted = true;
 
+  const pollingStartedAt = Date.now();
   console.log('🤖 Запущен локальный Polling МАКС бота...');
 
   async function poll() {
     try {
-      const response = await fetchMaxUpdates();
+      const response = await fetchMaxUpdates(maxPollingMarker);
       if (!response) throw new Error('API MAX недоступен');
       const json = await response.json();
 
+      if (json && json.marker !== undefined && json.marker !== null) {
+        maxPollingMarker = json.marker;
+      }
+
       if (json && Array.isArray(json.updates) && json.updates.length > 0) {
         for (const update of json.updates) {
+          const ts = Number(update.timestamp || update.message?.timestamp || 0);
+          const tsMs = ts > 0 && ts < 1e12 ? ts * 1000 : ts;
+          if (tsMs > 0 && tsMs < pollingStartedAt - 5000) {
+            continue;
+          }
           await handleMaxWebhook(update, saveMessageFn);
         }
       }
-    } catch (err) {
+    } catch (_err) {
       // Игнорируем сетевые ошибки при поллинге
     }
 

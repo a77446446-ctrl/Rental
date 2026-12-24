@@ -4,11 +4,11 @@ const storageService = require('../../services/storage.service');
 
 exports.getAll = async (req, res) => {
   try {
-    const dataRes = await pbAdmin.collection('chat_logs').getList(1, 500, {
+    const data = await pbAdmin.collection('chat_logs').getFullList({
       filter: 'guest_id != null && guest_id != ""',
-      sort: '-created'
+      sort: '-created',
+      fields: 'id,guest_id,sender_type,message,is_read,created'
     });
-    const data = dataRes.items;
 
     const bookings = await pbAdmin.collection('bookings').getFullList({
       filter: 'comment ~ "<!--CHAT_TOKEN:"',

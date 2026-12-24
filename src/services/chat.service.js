@@ -114,6 +114,15 @@ async function saveMessage(token, text, sender = 'guest') {
     throw new Error('Не удалось сохранить сообщение');
   }
 
+  if (sender === 'admin') {
+    pbAdmin.collection('chat_logs').getFullList({
+      filter: `guest_id = "${token}" && sender_type = "guest" && is_read = false`,
+      fields: 'id',
+    }).then((unread) => Promise.all(
+      unread.map((msg) => pbAdmin.collection('chat_logs').update(msg.id, { is_read: true }).catch(() => {}))
+    )).catch(() => {});
+  }
+
   return data;
 }
 
@@ -207,9 +216,11 @@ ${escapeTelegramHtml(attachmentLabel(attachment))}: ${escapeTelegramHtml(attachm
 
   try {
     let success = false;
-    let absoluteUrl = attachment.url;
-    if (absoluteUrl && absoluteUrl.startsWith('/api/files/')) {
-      absoluteUrl = new URL(absoluteUrl, config.pocketbaseUrl || 'http://77.91.112.64:8090').href;
+    let absoluteUrl = String(attachment.url || '');
+    if (absoluteUrl.startsWith('/')) {
+      let baseOrigin = config.baseUrl || 'http://127.0.0.1:3000';
+      if (!/^https?:\/\//i.test(baseOrigin)) baseOrigin = 'https://' + baseOrigin;
+      absoluteUrl = new URL(absoluteUrl, baseOrigin).href;
     }
     
     if (attachment.mediaType === 'image') {
@@ -224,7 +235,7 @@ ${escapeTelegramHtml(attachmentLabel(attachment))}: ${escapeTelegramHtml(attachm
 
     if (!success) {
       // Фолбэк для больших файлов (>20 МБ) или если Telegram не смог скачать медиа
-      const fallbackCaption = caption + `\n\n🔗 <a href="${attachment.url}">Скачать / Открыть файл</a>`;
+      const fallbackCaption = caption + `\n\n🔗 <a href="${escapeTelegramHtml(absoluteUrl)}">Скачать / Открыть файл</a>`;
       return await callTelegram('sendMessage', {
         chat_id: config.telegramChatId,
         text: fallbackCaption,
