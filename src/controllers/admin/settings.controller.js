@@ -61,6 +61,13 @@ exports.updateSettings = async (req, res) => {
         .slice(0, 128);
       next.yandexVerification = cleanedVer;
     }
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, 'indexNowKey')) {
+      next.indexNowKey = String(req.body.indexNowKey || '')
+        .trim()
+        .replace(/\.txt$/i, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '')
+        .slice(0, 128);
+    }
     await write(STORES.settings, next);
     res.json({ success: true, data: next });
   } catch (err) {

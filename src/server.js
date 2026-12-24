@@ -118,6 +118,33 @@ app.get('/yandex_:code.html', (req, res) => {
   res.type('text/html').send(`<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>Verification: ${code}</body></html>`);
 });
 
+/* Подтверждение ключа IndexNow (/<key>.txt) — отдаёт чистую строку ключа без HTML */
+app.get('/:key.txt', async (req, res, next) => {
+  const key = String(req.params.key || '').trim();
+  if (!/^[a-zA-Z0-9_-]{8,128}$/.test(key) || key.toLowerCase() === 'robots') {
+    return next();
+  }
+
+  try {
+    const dataStore = require('./services/dataStore.service');
+    const settings = await dataStore.get('settings', 'settings.json', {});
+    const allowedKeys = [
+      process.env.INDEXNOW_KEY,
+      settings && settings.indexNowKey,
+      settings && settings.yandexVerification,
+    ]
+      .map((val) => String(val || '').replace(/\.txt$/i, '').trim())
+      .filter(Boolean);
+
+    if (allowedKeys.includes(key)) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.type('text/plain; charset=utf-8').send(key);
+    }
+  } catch (_err) {}
+
+  return next();
+});
+
 const DEFAULT_YANDEX_METRIKA_ID = '114026887';
 const DEFAULT_PUBLIC_ORIGIN = 'https://eco-gorniy.ru';
 

@@ -155,6 +155,11 @@
             <input type="text" id="yandexVerificationInput" placeholder="16b72d70203cd3ca" maxlength="128">
             <span class="hint">Можно вставить код или весь метатег — система автоматически извлечёт значение и подтвердит файл.</span>
           </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="indexNowKeyInput">Ключ IndexNow (для мгновенной индексации)</label>
+            <input type="text" id="indexNowKeyInput" placeholder="a6f6f002364750144c51bdfc47bcbde3" maxlength="128">
+            <span class="hint">После сохранения сайт автоматически отдаёт чистый текстовый файл /ваш-ключ.txt без HTML для проверки IndexNow.</span>
+          </div>
         </div>
 
         <div class="seo-actions-row">
@@ -198,11 +203,13 @@
 
     var metrikaInput = document.getElementById('yandexMetrikaIdInput');
     var verificationInput = document.getElementById('yandexVerificationInput');
+    var indexNowInput = document.getElementById('indexNowKeyInput');
     var saveBtn = document.getElementById('saveSeoSettingsBtn');
 
     var savedState = {
       yandexMetrikaId: '',
-      yandexVerification: ''
+      yandexVerification: '',
+      indexNowKey: ''
     };
 
     function extractSettingsData(res) {
@@ -213,6 +220,7 @@
     function applySavedPlaceholders(data) {
       savedState.yandexMetrikaId = String((data && data.yandexMetrikaId) || '').trim();
       savedState.yandexVerification = String((data && data.yandexVerification) || '').trim();
+      savedState.indexNowKey = String((data && data.indexNowKey) || '').trim();
 
       metrikaInput.value = '';
       metrikaInput.placeholder = savedState.yandexMetrikaId || '114026887';
@@ -220,15 +228,22 @@
       verificationInput.value = '';
       verificationInput.placeholder = savedState.yandexVerification || '16b72d70203cd3ca';
 
+      if (indexNowInput) {
+        indexNowInput.value = '';
+        indexNowInput.placeholder = savedState.indexNowKey || 'a6f6f002364750144c51bdfc47bcbde3';
+      }
+
       updateSaveButtonState();
     }
 
     function hasPendingChanges() {
       var nextMetrika = metrikaInput.value.trim();
       var nextVerification = verificationInput.value.trim();
+      var nextIndexNow = indexNowInput ? indexNowInput.value.trim() : '';
       var metrikaChanged = nextMetrika !== '' && nextMetrika !== savedState.yandexMetrikaId;
       var verificationChanged = nextVerification !== '' && nextVerification !== savedState.yandexVerification;
-      return metrikaChanged || verificationChanged;
+      var indexNowChanged = nextIndexNow !== '' && nextIndexNow !== savedState.indexNowKey;
+      return metrikaChanged || verificationChanged || indexNowChanged;
     }
 
     function updateSaveButtonState() {
@@ -237,6 +252,7 @@
 
     metrikaInput.addEventListener('input', updateSaveButtonState);
     verificationInput.addEventListener('input', updateSaveButtonState);
+    if (indexNowInput) indexNowInput.addEventListener('input', updateSaveButtonState);
 
     async function loadSeoSettings() {
       try {
@@ -255,9 +271,11 @@
       var originalText = saveBtn.textContent;
       var nextMetrika = metrikaInput.value.trim();
       var nextVerification = verificationInput.value.trim();
+      var nextIndexNow = indexNowInput ? indexNowInput.value.trim() : '';
       var payload = {};
       if (nextMetrika !== '') payload.yandexMetrikaId = nextMetrika;
       if (nextVerification !== '') payload.yandexVerification = nextVerification;
+      if (nextIndexNow !== '') payload.indexNowKey = nextIndexNow;
 
       saveBtn.disabled = true;
       saveBtn.textContent = 'Сохранение...';
@@ -269,7 +287,8 @@
         } else {
           applySavedPlaceholders({
             yandexMetrikaId: nextMetrika !== '' ? nextMetrika : savedState.yandexMetrikaId,
-            yandexVerification: nextVerification !== '' ? nextVerification : savedState.yandexVerification
+            yandexVerification: nextVerification !== '' ? nextVerification : savedState.yandexVerification,
+            indexNowKey: nextIndexNow !== '' ? nextIndexNow : savedState.indexNowKey
           });
         }
         window.showToast('Настройки SEO и Яндекса сохранены', 'success');
