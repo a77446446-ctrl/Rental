@@ -58,17 +58,85 @@
     .message-meta { margin-top: 6px; color: var(--muted); font-size: 11px; }
     .chat-date-divider { text-align: center; margin: 16px 0 8px 0; }
     .chat-date-divider span { background: rgba(var(--cream-rgb), 0.05); padding: 4px 12px; color: var(--muted); font-size: 11px; font-weight: 600; border-radius: 12px; }
-    .reply-form { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; padding: 16px; border-top: 1px solid var(--line); }
+    .reply-form {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+    }
     .reply-form textarea {
-      min-height: 46px; max-height: 140px; resize: vertical; background: rgba(var(--cream-rgb), 0.05); border: 1px solid var(--line);
-      color: var(--cream); padding: 12px 14px; border-radius: 8px; font-family: inherit; font-size: 14px; color-scheme: inherit;
+      height: 42px;
+      min-height: 42px;
+      max-height: 112px;
+      resize: none;
+      overflow-y: auto;
+      box-sizing: border-box;
+      background: rgba(var(--cream-rgb), 0.05);
+      border: 1px solid var(--line);
+      color: var(--cream);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 20px;
+      color-scheme: inherit;
     }
     .reply-form textarea:focus { outline: none; border-color: var(--gold); background: rgba(var(--cream-rgb), 0.08); }
     .admin-chat-attach {
-      width: 46px; height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 8px;
-      background: rgba(var(--cream-rgb), 0.05); color: var(--gold); cursor: pointer; font-size: 22px;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(var(--cream-rgb), 0.05);
+      color: var(--gold);
+      cursor: pointer;
+      font-size: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 42px;
     }
     .admin-chat-attach:hover { background: rgba(95, 103, 73, 0.24); color: var(--cream); }
+    #replyBtn {
+      height: 42px !important;
+      min-height: 42px !important;
+      padding: 0 16px !important;
+      border-radius: 10px !important;
+      font-size: 13px !important;
+      line-height: 1 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .chat-archive-toggle {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px 14px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      background: rgba(var(--cream-rgb), 0.03);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .chat-archive-toggle:hover {
+      background: rgba(var(--cream-rgb), 0.06);
+      color: var(--cream);
+      border-color: var(--gold);
+    }
+    .mobile-active-chat-bar {
+      display: none;
+    }
     .message-attachment { display: grid; gap: 8px; }
     .message-attachment img, .message-attachment video {
       display: block; width: 260px; max-width: 100%; border-radius: 8px; border: 1px solid var(--line);
@@ -93,20 +161,79 @@
       .chat-thread { display: none; min-height: 0; margin: 0 0 9px; border-radius: 0 0 11px 11px; border-top: 0; }
       .chat-thread.is-mobile-open { display: grid; animation: mobileChatOpen .22s ease-out both; }
       .chat-thread-head { display: none; }
-      .messages-box { min-height: 230px !important; height: min(52dvh, 430px) !important; max-height: 430px; padding: 10px !important; }
+      .messages-box { min-height: 260px !important; height: min(56dvh, 460px) !important; max-height: 460px; padding: 10px !important; }
       .message-bubble { max-width: 90%; padding: 9px 10px; font-size: 13px; }
-      .reply-form { position: sticky; bottom: 0; padding: 8px; }
+      .reply-form {
+        position: sticky;
+        bottom: 0;
+        padding: 10px;
+        gap: 8px;
+        grid-template-columns: 42px 1fr auto;
+        align-items: flex-end;
+      }
+      .reply-form textarea {
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 10px 12px !important;
+        font-size: 14px !important;
+        line-height: 20px !important;
+      }
+      .admin-chat-attach { width: 42px !important; height: 42px !important; font-size: 20px; }
+      #replyBtn { height: 42px !important; min-height: 42px !important; padding: 0 14px !important; font-size: 13px !important; }
+
+      /* Режим фокуса: когда на телефоне открыт чат — скрываем все остальные даты и чужие диалоги */
+      body.mobile-chat-focused .admin-content-header,
+      body.mobile-chat-focused .chat-list-head,
+      body.mobile-chat-focused .chat-archive-toggle,
+      body.mobile-chat-focused .chat-date-group:not(.has-active-chat),
+      body.mobile-chat-focused .chat-date-group.has-active-chat .conversation-item:not(.active),
+      body.mobile-chat-focused .chat-date-group.has-active-chat > .chat-date-group-header {
+        display: none !important;
+      }
+      body.mobile-chat-focused .mobile-active-chat-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border: 1px solid rgba(201, 173, 115, 0.42);
+        border-radius: 11px;
+        background: rgba(201, 173, 115, 0.1);
+      }
+      .mobile-back-to-list-btn {
+        border: 1px solid var(--line);
+        background: rgba(var(--cream-rgb), 0.06);
+        color: var(--cream);
+        border-radius: 8px;
+        padding: 6px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .mobile-active-date-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(201, 173, 115, 0.2);
+        border: 1px solid rgba(201, 173, 115, 0.55);
+        color: var(--gold);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
       @keyframes mobileChatOpen { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: none; } }
     }
     @media (max-width: 760px) {
       .admin-layout { grid-template-columns: 1fr; }
       .admin-sidebar { border-right: none; border-bottom: 1px solid var(--line); padding: 16px; }
-      .admin-content { padding: 20px; }
-      .admin-content-header h2 { font-size: 34px; }
-      .reply-form { grid-template-columns: auto 1fr auto; padding: 12px; gap: 8px; }
-      .reply-form textarea { min-height: 40px; padding: 10px; font-size: 14px; }
-      .admin-chat-attach { width: 40px; height: 40px; font-size: 20px; }
-      #replyBtn { min-height: 40px !important; padding: 0 12px !important; font-size: 13px; }
+      .admin-content { padding: 16px; }
+      .admin-content-header h2 { font-size: 32px; }
     }
   </style>
   <link rel="stylesheet" href="/css/admin-responsive.css?v=20261113-themes5">
@@ -181,8 +308,8 @@
           <form id="replyForm" class="reply-form" data-dirty-ignore>
             <input type="file" id="adminChatFileInput" accept="image/*,video/*,audio/*" hidden>
             <button id="adminChatAttachBtn" type="button" class="admin-chat-attach" title="Прикрепить файл" disabled>＋</button>
-            <textarea id="replyInput" placeholder="Ответить гостю..." disabled></textarea>
-            <button id="replyBtn" type="submit" class="btn btn-primary" style="min-height: 46px; padding: 0 20px;" disabled>Отправить</button>
+            <textarea id="replyInput" rows="1" placeholder="Ответить гостю..." disabled></textarea>
+            <button id="replyBtn" type="submit" class="btn btn-primary" disabled>Отправить</button>
           </form>
         </section>
       </div>
@@ -190,7 +317,7 @@
   </div>
 
   <script src="/js/api.js?v=20261113-themes5"></script>
-  <script src="/js/admin-chats.js?v=20261223-focusfix"></script>
+  <script src="/js/admin-chats.js?v=20261224-8"></script>
   <script src="/js/pwa.js?v=20261224-7"></script>
   <script src="/js/admin-mobile.js?v=20261113-themes5"></script>
 </body>

@@ -36,20 +36,30 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let conversations = [];
+  let showArchivedDates = false;
+  const VISIBLE_RECENT_DATES = 3;
   const isMobileChat = () => window.matchMedia('(max-width: 760px)').matches;
   let lastMobileMode = isMobileChat();
 
   function closeMobileThread() {
     if (chatThread && chatShell && chatThread.parentElement !== chatShell) chatShell.appendChild(chatThread);
     if (chatThread) chatThread.classList.remove('is-mobile-open');
+    document.body.classList.remove('mobile-chat-focused');
   }
 
   function placeMobileThread() {
-    if (!chatThread || !chatList || !selectedToken || !isMobileChat()) return;
+    if (!chatThread || !chatList || !selectedToken || !isMobileChat()) {
+      document.body.classList.remove('mobile-chat-focused');
+      return;
+    }
     const activeItem = chatList.querySelector('.conversation-item.active');
-    if (!activeItem) return;
+    if (!activeItem) {
+      document.body.classList.remove('mobile-chat-focused');
+      return;
+    }
     activeItem.insertAdjacentElement('afterend', chatThread);
     chatThread.classList.add('is-mobile-open');
+    document.body.classList.add('mobile-chat-focused');
   }
   let selectedToken = null;
 
@@ -143,9 +153,43 @@ document.addEventListener('DOMContentLoaded', () => {
       return new Date(pB[2], pB[1] - 1, pB[0]) - new Date(pA[2], pA[1] - 1, pA[0]);
     });
 
-    dateKeys.forEach((dateKey, index) => {
+    const hasActiveFilter = Boolean((chatDateFilter && chatDateFilter.value) || nameQ);
+    const activeDateKey = selectedToken
+      ? dateKeys.find((dk) => groups[dk].some((item) => item.token === selectedToken))
+      : null;
+
+    if (selectedToken && activeDateKey && isMobileChat()) {
+      const activeBar = document.createElement('div');
+      activeBar.className = 'mobile-active-chat-bar';
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-back-to-list-btn';
+      backBtn.innerHTML = '← Все диалоги';
+      backBtn.addEventListener('click', () => {
+        selectedToken = null;
+        closeMobileThread();
+        renderConversationList();
+      });
+
+      const datePill = document.createElement('span');
+      datePill.className = 'mobile-active-date-pill';
+      datePill.textContent = 'Дата: ' + activeDateKey;
+
+      activeBar.appendChild(backBtn);
+      activeBar.appendChild(datePill);
+      chatList.appendChild(activeBar);
+    }
+
+    const visibleDateKeys = (showArchivedDates || hasActiveFilter)
+      ? dateKeys
+      : dateKeys.filter((dk, idx) => idx < VISIBLE_RECENT_DATES || dk === activeDateKey);
+    const hiddenDatesCount = dateKeys.length - visibleDateKeys.length;
+
+    visibleDateKeys.forEach((dateKey, index) => {
       const groupDiv = document.createElement('div');
-      groupDiv.className = 'chat-date-group';
+      const hasActive = groups[dateKey].some(item => item.token === selectedToken);
+      groupDiv.className = 'chat-date-group' + (hasActive ? ' has-active-chat' : '');
       
       const headerBtn = document.createElement('button');
       headerBtn.className = 'chat-date-group-header';
@@ -158,7 +202,6 @@ document.addEventListener('DOMContentLoaded', () => {
       bodyDiv.className = 'chat-date-group-body';
       
       // Open the first group by default, or open if it contains the selectedToken
-      const hasActive = groups[dateKey].some(item => item.token === selectedToken);
       if (hasActive || (index === 0 && !selectedToken)) {
         headerBtn.classList.add('open');
         bodyDiv.style.display = 'block';
@@ -231,6 +274,21 @@ document.addEventListener('DOMContentLoaded', () => {
       groupDiv.appendChild(bodyDiv);
       chatList.appendChild(groupDiv);
     });
+
+    if (!hasActiveFilter && dateKeys.length > VISIBLE_RECENT_DATES) {
+      const archiveBtn = document.createElement('button');
+      archiveBtn.type = 'button';
+      archiveBtn.className = 'chat-archive-toggle';
+      archiveBtn.textContent = showArchivedDates
+        ? 'Скрыть старые даты'
+        : `Архив по датам (ещё ${hiddenDatesCount})`;
+      archiveBtn.addEventListener('click', () => {
+        showArchivedDates = !showArchivedDates;
+        renderConversationList();
+      });
+      chatList.appendChild(archiveBtn);
+    }
+
     placeMobileThread();
   }
 
@@ -429,6 +487,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  if (replyInput) {
+    const syncTextareaHeight = () => {
+      replyInput.style.height = '42px';
+      const nextHeight = Math.min(112, Math.max(42, replyInput.scrollHeight));
+      replyInput.style.height = nextHeight + 'px';
+    };
+    replyInput.addEventListener('input', syncTextareaHeight);
+  }
+
   replyForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!selectedToken) return;
@@ -449,6 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!json.success) throw new Error(json.error);
 
       replyInput.value = '';
+      replyInput.style.height = '42px';
       await selectConversation(selectedToken);
       if (window.showToast) window.showToast('Сообщение отправлено', 'success');
     } catch (err) {
